@@ -2,13 +2,13 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-vtk"
-version = "0.9.1"
+version = "0.9.2"
 description = "DimensionLab Frontier plugin: VTK XML, legacy and VTKHDF files, PVD and .series time series"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = "Apache-2.0"
 dependencies = [
-  "frontier-connectors>=0.9.1,<0.10",
+  "frontier-connectors>=0.9.2,<0.10",
   "vtk>=9.3",
 ]
 

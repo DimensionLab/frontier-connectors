@@ -2,13 +2,13 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-exporter-catalyst"
-version = "0.9.1"
+version = "0.9.2"
 description = "DimensionLab Frontier plugin: Solver-side emitter and Catalyst 2 pipeline script for in-situ streaming"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = "Apache-2.0"
 dependencies = [
-  "frontier-connectors>=0.9.1,<0.10",
+  "frontier-connectors>=0.9.2,<0.10",
 ]
 
 [project.entry-points."frontier.plugins"]

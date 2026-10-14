@@ -12,7 +12,7 @@
       "name": "Array stores (NetCDF, HDF5, Zarr)",
       "description": "Reads NetCDF 3/4, generic HDF5 and Zarr v2/v3. Common layouts are detected automatically; any other layout takes a mapping config.",
       "summary": "NetCDF 3/4, generic HDF5 and Zarr v2/v3",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -106,7 +106,7 @@
       "name": "ParaView Catalyst 2 / in-situ streams",
       "description": "Reads Conduit Mesh Blueprint steps from a spool directory, Conduit relay files or ADIOS2 (BP5 / SST), during or after the run. Not validated against ParaView Catalyst.",
       "summary": "In-situ streams: Conduit Blueprint spool, relay files, ADIOS2",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -208,7 +208,7 @@
       "name": "CGNS",
       "description": "Reads CGNS/HDF5 with h5py and ADF files through VTK.",
       "summary": "CGNS files (HDF5 and ADF)",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -273,7 +273,7 @@
       "name": "code_saturne",
       "description": "Reads code_saturne RESU/<run>/postprocessing output (EnSight Gold, MED or CGNS) with the physics from setup.xml and run_solver.log.",
       "summary": "code_saturne postprocessing output",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -334,7 +334,7 @@
       "name": "EnSight Gold",
       "description": "Reads EnSight Gold and EnSight 6 case files, steady and transient, ASCII and binary.",
       "summary": "EnSight Gold and EnSight 6 case files",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -397,7 +397,7 @@
       "name": "ParaView Catalyst 2 / in-situ emitter",
       "description": "A numpy-only step emitter, a ParaView Catalyst 2 pipeline script and adaptor notes that run next to the solver and write what the catalyst connector reads. The pipeline script is not validated against ParaView.",
       "summary": "Solver-side emitter and Catalyst 2 pipeline script for in-situ streaming",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -454,7 +454,7 @@
       "name": "Geometry",
       "description": "Reads STL, OBJ, PLY and OFF surfaces. STEP, IGES and BREP need an optional tessellator (cadquery-ocp, or gmsh).",
       "summary": "STL, OBJ, PLY, OFF surfaces; STEP, IGES, BREP",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -541,7 +541,7 @@
       "name": "Mesh formats (Exodus II, XDMF, Gmsh, MED, SU2, meshio)",
       "description": "Reads Exodus II, XDMF, Gmsh MSH and MED files, SU2 meshes, and the other mesh formats meshio supports.",
       "summary": "Exodus II, XDMF, Gmsh MSH, MED, SU2 and other meshio formats",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -654,7 +654,7 @@
       "name": "Nek5000 / NekRS",
       "description": "Reads Nek5000 and NekRS binary field files.",
       "summary": "Nek5000 and NekRS binary field files",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -714,7 +714,7 @@
       "name": "OpenFOAM",
       "description": "Reads OpenFOAM case directories (Foundation, ESI, foam-extend): ASCII, binary and gzip, serial and decomposed, with moving meshes.",
       "summary": "OpenFOAM case directories",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -775,7 +775,7 @@
       "name": "Palabos",
       "description": "Reads Palabos VTK image output directories (.vti, .vts) with parameters from plbLog.dat.",
       "summary": "Palabos VTK image output directories",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -833,7 +833,7 @@
       "name": "PyFR",
       "description": "Reads PyFR native mesh (.pyfrm) and solution (.pyfrs) files, PyFR <= 2.1 and 3.x. Validated on generated files and on PyFR 3.1 and 2.1 output.",
       "summary": "PyFR mesh and solution files",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -895,7 +895,7 @@
       "name": "Tabular point data",
       "description": "Reads CSV, TSV and text tables, Parquet, and OpenFOAM probes and force coefficients. Parquet needs pyarrow.",
       "summary": "CSV, TSV and text tables, Parquet, OpenFOAM probes",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
@@ -973,7 +973,7 @@
       "name": "VTK",
       "description": "Reads VTK XML, legacy and VTKHDF files, and PVD and .series time series.",
       "summary": "VTK XML, legacy and VTKHDF files, PVD and .series time series",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "data_model_version": "1.1",
       "author": {
         "name": "DimensionLab",
