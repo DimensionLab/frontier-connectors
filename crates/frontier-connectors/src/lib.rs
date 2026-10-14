@@ -163,8 +163,19 @@ impl ConnectorRegistry {
     }
 
     pub fn register(&mut self, connector: Box<dyn Connector>) -> &mut Self {
-        self.connectors.push(connector);
+        if let Err(error) = self.try_register(connector) {
+            tracing::warn!(%error, "native plugin rejected");
+        }
         self
+    }
+
+    pub fn try_register(&mut self, connector: Box<dyn Connector>) -> Result<&mut Self> {
+        connector
+            .manifest()
+            .check_compatibility()
+            .map_err(frontier_core::Error::Unsupported)?;
+        self.connectors.push(connector);
+        Ok(self)
     }
 
     /// Ids of the native connectors followed by the catalogue ids served by Python.

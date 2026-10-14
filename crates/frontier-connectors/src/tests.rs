@@ -504,6 +504,7 @@ fn stub() -> Box<NativeStub> {
             id: "connector-vtk".into(),
             name: "stub".into(),
             version: "0".into(),
+            api_major: 1,
             kind: frontier_core::PluginKind::Connector,
             data_model_version: frontier_core::DATA_MODEL_VERSION,
             description: String::new(),

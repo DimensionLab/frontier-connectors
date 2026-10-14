@@ -34,6 +34,11 @@ pub enum PluginKind {
     Connector,
     Exporter,
     Importer,
+    Operation,
+    Benchmark,
+    Geometry,
+    Converter,
+    Host,
 }
 
 /// Load state of a plugin.
@@ -81,6 +86,10 @@ pub struct PluginInfo {
     pub installed: bool,
     /// Why the plugin is `invalid` / `incompatible`; notes otherwise.
     pub problems: Vec<String>,
+    pub api: std::collections::BTreeMap<String, String>,
+    pub host_apis: std::collections::BTreeMap<String, String>,
+    pub compatibility_warnings: Vec<String>,
+    pub extensions: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
     pub data_model_version: String,
     pub vendor: String,
     pub formats: Vec<String>,

@@ -3,7 +3,7 @@ id = "tabular"
 kind = "connector"
 name = "Tabular point data"
 summary = "CSV, TSV and text tables, Parquet, OpenFOAM probes"
-version = "0.9.2"
+version = "0.9.3"
 data_model_version = "1.1"
 vendor = "open formats"
 formats = ["csv", "tsv", "text-table", "parquet", "openfoam-probes"]
@@ -34,3 +34,6 @@ name = "DimensionLab"
 company = "DimensionLab s.r.o."
 email = "hello@dimensionlab.org"
 url = "https://dimensionlab.org"
+
+[api]
+connectors = ">=1,<2"

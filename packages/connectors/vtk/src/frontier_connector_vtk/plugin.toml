@@ -3,7 +3,7 @@ id = "vtk"
 kind = "connector"
 name = "VTK"
 summary = "VTK XML, legacy and VTKHDF files, PVD and .series time series"
-version = "0.9.2"
+version = "0.9.3"
 data_model_version = "1.1"
 vendor = "Kitware (open format)"
 formats = ["vtk-xml", "vtk-legacy", "vtkhdf", "pvd"]
@@ -26,3 +26,6 @@ name = "DimensionLab"
 company = "DimensionLab s.r.o."
 email = "hello@dimensionlab.org"
 url = "https://dimensionlab.org"
+
+[api]
+connectors = ">=1,<2"

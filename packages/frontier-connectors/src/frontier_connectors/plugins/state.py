@@ -42,7 +42,17 @@ STATE_FILE = "plugins.toml"
 HOME_ENV = "FRONTIER_HOME"
 
 #: scopes of `enable`/`disable`: plugin ids, or one connector / importer / exporter
-SCOPES: tuple[str, ...] = ("plugins", "connectors", "importers", "exporters")
+SCOPES: tuple[str, ...] = (
+    "plugins",
+    "connectors",
+    "importers",
+    "exporters",
+    "ops",
+    "benchmarks",
+    "geometry",
+    "converters",
+    "hosts",
+)
 
 
 def frontier_home() -> Path:

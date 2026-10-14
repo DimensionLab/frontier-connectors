@@ -3,7 +3,7 @@ id = "openfoam"
 kind = "connector"
 name = "OpenFOAM"
 summary = "OpenFOAM case directories"
-version = "0.9.2"
+version = "0.9.3"
 data_model_version = "1.1"
 vendor = "OpenFOAM Foundation / OpenCFD (ESI) / foam-extend (open format)"
 formats = ["openfoam"]
@@ -26,3 +26,6 @@ name = "DimensionLab"
 company = "DimensionLab s.r.o."
 email = "hello@dimensionlab.org"
 url = "https://dimensionlab.org"
+
+[api]
+connectors = ">=1,<2"

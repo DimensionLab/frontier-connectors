@@ -24,6 +24,7 @@ impl Default for VtkConnector {
                 id: "connector-vtk".into(),
                 name: "VTK".into(),
                 version: env!("CARGO_PKG_VERSION").into(),
+                api_major: 1,
                 kind: PluginKind::Connector,
                 data_model_version: DATA_MODEL_VERSION,
                 description: "Describes legacy VTK datasets (.vtk)".into(),

@@ -104,13 +104,24 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
+
 from frontier_connectors.model import MATURITIES
 
 #: frontier-dataset version this framework writes (``manifest.json``: version 1, minor 1)
 DATA_MODEL_VERSION = "1.1"
 MANIFEST_SCHEMA = 1
 MANIFEST_NAME = "plugin.toml"
-KINDS: tuple[str, ...] = ("connector", "exporter", "importer")
+KINDS: tuple[str, ...] = (
+    "connector",
+    "exporter",
+    "importer",
+    "operation",
+    "benchmark",
+    "geometry",
+    "converter",
+    "host",
+)
 
 #: entry-point groups
 GROUP_PLUGINS = "frontier.plugins"
@@ -299,7 +310,8 @@ class PluginManifest:
     kind: str
     name: str
     version: str
-    data_model_version: str
+    data_model_version: str = ""
+    api: dict[str, str] = field(default_factory=dict)
     vendor: str = ""
     summary: str = ""
     formats: list[str] = field(default_factory=list)
@@ -564,7 +576,7 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
     version = text("version", required=True)
     if version and not _VERSION.match(version):
         problems.append(f"version {version!r} is not a version number")
-    dmv = text("data_model_version", required=True)
+    dmv = text("data_model_version", required=kind in ("connector", "exporter", "importer"))
     if dmv and not _VERSION.match(dmv):
         problems.append(f"data_model_version {dmv!r} is not a version number")
     maturity = text("maturity", default="planned")
@@ -648,12 +660,25 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
     if updated and not _DATE.match(updated):
         problems.append(f"updated {updated!r} must be a date (YYYY-MM-DD)")
 
+    api = doc.get("api", {})
+    if not isinstance(api, dict):
+        problems.append("`api` must be a table of API version ranges")
+        api = {}
+    for family, constraint in api.items():
+        try:
+            if not isinstance(constraint, str) or not constraint.strip():
+                raise InvalidSpecifier(str(constraint))
+            SpecifierSet(constraint)
+        except InvalidSpecifier:
+            problems.append(f"api.{family}: invalid version range {constraint!r}")
+
     manifest = PluginManifest(
         id=pid,
         kind=kind,
         name=name,
         version=version,
         data_model_version=dmv,
+        api=api,
         vendor=text("vendor"),
         summary=text("summary"),
         formats=_str_list(doc, "formats", problems),

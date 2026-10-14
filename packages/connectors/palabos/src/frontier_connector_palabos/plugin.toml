@@ -3,7 +3,7 @@ id = "palabos"
 kind = "connector"
 name = "Palabos"
 summary = "Palabos VTK image output directories"
-version = "0.9.2"
+version = "0.9.3"
 data_model_version = "1.1"
 vendor = "University of Geneva / FlowKit (open source, AGPL solver; open output format)"
 formats = ["palabos-vtk", "vtk-xml"]
@@ -26,3 +26,6 @@ name = "DimensionLab"
 company = "DimensionLab s.r.o."
 email = "hello@dimensionlab.org"
 url = "https://dimensionlab.org"
+
+[api]
+connectors = ">=1,<2"

@@ -2,13 +2,14 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-nek5000"
-version = "0.9.2"
+version = "0.9.3"
 description = "DimensionLab Frontier plugin: Nek5000 and NekRS binary field files"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = "Apache-2.0"
 dependencies = [
-  "frontier-connectors>=0.9.2,<0.10",
+  "frontier-connectors>=0.9.0",
+  "frontier-plugins>=1,<2",
   "scipy>=1.13",
 ]
 

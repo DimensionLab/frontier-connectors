@@ -47,6 +47,13 @@ from frontier_connectors.plugins.manifest import (
     load_from_package,
     package_dir,
 )
+from frontier_plugins import (
+    API_VERSIONS,
+    ENTRY_POINT_APIS,
+    check_api,
+    check_requirement,
+    same_version,
+)
 
 log = logging.getLogger("frontier_connectors.plugins")
 
@@ -77,11 +84,13 @@ class PluginRecord:
     #: enabled | disabled | incompatible | invalid
     status: str = "enabled"
     problems: list[str] = field(default_factory=list)
+    compatibility_warnings: list[str] = field(default_factory=list)
     #: entry points declared by the distribution: id -> "module:attribute"
     connectors: dict[str, str] = field(default_factory=dict)
     importers: dict[str, str] = field(default_factory=dict)
     #: vendor key -> import package holding the scripts
     exporters: dict[str, str] = field(default_factory=dict)
+    extensions: dict[str, dict[str, str]] = field(default_factory=dict)
     location: str = ""
     first_party: bool = False
 
@@ -107,6 +116,9 @@ class PluginRecord:
             "enabled": self.enabled,
             "installed": True,
             "problems": list(self.problems),
+            "api": dict(m.api) if m else {},
+            "host_apis": dict(API_VERSIONS),
+            "compatibility_warnings": list(self.compatibility_warnings),
             "data_model_version": m.data_model_version if m else "",
             "vendor": m.vendor if m else "",
             "formats": list(m.formats) if m else [],
@@ -120,6 +132,7 @@ class PluginRecord:
             "connectors": sorted(self.connectors),
             "importers": sorted(self.importers),
             "exporters": sorted(self.exporters),
+            "extensions": self.extensions,
             "location": self.location,
             "first_party": self.first_party,
             "has_manifest": m is not None,
@@ -133,6 +146,8 @@ def _entry_points(dist: Any) -> dict[str, dict[str, str]]:
         GROUP_IMPORTERS: {},
         GROUP_EXPORTERS: {},
     }
+    for group in ENTRY_POINT_APIS:
+        groups.setdefault(group, {})
     try:
         eps = dist.entry_points
     except Exception as e:  # noqa: BLE001 - damaged metadata of an unrelated distribution
@@ -155,6 +170,11 @@ def _record_with_manifest(
         connectors=dict(eps[GROUP_CONNECTORS]),
         importers=dict(eps[GROUP_IMPORTERS]),
         exporters=dict(eps[GROUP_EXPORTERS]),
+        extensions={
+            g: dict(eps[g])
+            for g in ENTRY_POINT_APIS
+            if g not in (GROUP_CONNECTORS, GROUP_IMPORTERS, GROUP_EXPORTERS) and eps[g]
+        },
         location=str(package_dir(module) or ""),
         first_party=name.startswith(FIRST_PARTY_PREFIXES),
     )
@@ -169,7 +189,7 @@ def _record_with_manifest(
     problems: list[str] = []
     if m.id != pid:
         problems.append(f"plugin.toml id {m.id!r} differs from the entry-point name {pid!r}")
-    if m.version != version:
+    if not same_version(m.version, version):
         problems.append(
             f"plugin.toml version {m.version} differs from the distribution version {version}"
         )
@@ -187,10 +207,23 @@ def _record_with_manifest(
         rec.status = "invalid"
         rec.problems = problems
         return rec
-    reason = data_model_compatible(m.data_model_version, DATA_MODEL_VERSION)
+    reason = (
+        data_model_compatible(m.data_model_version, DATA_MODEL_VERSION)
+        if m.data_model_version
+        else None
+    )
+    compatibility = check_api(m.api)
+    if m.api:
+        for group, family in ENTRY_POINT_APIS.items():
+            if eps[group] and family not in m.api:
+                compatibility.errors.append(f"api.{family} must declare the provided interface")
+    rec.compatibility_warnings = compatibility.warnings
+    if compatibility.errors:
+        rec.status = "incompatible"
+        rec.problems.extend(compatibility.errors)
     if reason:
         rec.status = "incompatible"
-        rec.problems = [reason]
+        rec.problems.append(reason)
     return rec
 
 
@@ -220,13 +253,31 @@ def discover(state: state_mod.PluginState | None = None) -> list[PluginRecord]:
         if eps[GROUP_PLUGINS]:
             for pid, module in eps[GROUP_PLUGINS].items():
                 records[pid] = _record_with_manifest(pid, module, name, version, eps)
-        elif name != FRAMEWORK_DIST and (
-            eps[GROUP_CONNECTORS] or eps[GROUP_IMPORTERS] or eps[GROUP_EXPORTERS]
-        ):
+                rec = records[pid]
+                for requirement in getattr(dist, "requires", None) or []:
+                    dependency = check_requirement(requirement)
+                    if not dependency["ok"] and rec.status != "invalid":
+                        rec.status = "incompatible"
+                        rec.problems.append(dependency["error"])
+        elif name != FRAMEWORK_DIST and any(eps[g] for g in ENTRY_POINT_APIS):
             kind = (
                 "connector"
                 if eps[GROUP_CONNECTORS]
-                else ("importer" if eps[GROUP_IMPORTERS] else "exporter")
+                else (
+                    "importer"
+                    if eps[GROUP_IMPORTERS]
+                    else (
+                        "exporter"
+                        if eps[GROUP_EXPORTERS]
+                        else {
+                            "ops": "operation",
+                            "benchmarks": "benchmark",
+                            "geometry": "geometry",
+                            "converters": "converter",
+                            "hosts": "host",
+                        }[next(ENTRY_POINT_APIS[g] for g in ENTRY_POINT_APIS if eps[g])]
+                    )
+                )
             )
             records[name] = PluginRecord(
                 id=name,
@@ -236,6 +287,11 @@ def discover(state: state_mod.PluginState | None = None) -> list[PluginRecord]:
                 connectors=dict(eps[GROUP_CONNECTORS]),
                 importers=dict(eps[GROUP_IMPORTERS]),
                 exporters=dict(eps[GROUP_EXPORTERS]),
+                extensions={
+                    g: dict(eps[g])
+                    for g in ENTRY_POINT_APIS
+                    if g not in (GROUP_CONNECTORS, GROUP_IMPORTERS, GROUP_EXPORTERS) and eps[g]
+                },
                 first_party=False,
                 problems=["no plugin.toml (declares entry points only)"],
             )

@@ -43,7 +43,7 @@ OFFICIAL_COMPANY = "DimensionLab s.r.o."
 #: keys of a registry row that depend on the machine it was generated on
 _LOCAL_ROW_KEYS = ("missing", "status", "source", "credentials_present")
 FRAMEWORK = "frontier-connectors"
-FRAMEWORK_REQ = "frontier-connectors>=0.9.0,<0.10"
+FRAMEWORK_REQ = "frontier-connectors>=0.9.0"
 PYTHON_REQ = ">=3.11,<3.14"
 BUILD = 'requires = ["uv_build>=0.8.9,<0.9.0"]\nbuild-backend = "uv_build"'
 PREFIX = {"connector": "frontier-connector-", "importer": "frontier-importer-"}
@@ -114,13 +114,20 @@ def _table(title: str, entries: dict[str, str]) -> str:
     return f"\n[{title}]\n{body}\n"
 
 
-def pyproject(module: str, m: dict[str, Any], dists: dict[str, str]) -> str:
+def pyproject(
+    module: str, m: dict[str, Any], dists: dict[str, str], versions: dict[str, str]
+) -> str:
     name = dist_name(m)
     unknown = [p for p in m.get("plugins", []) if p not in dists]
     if unknown:
         raise SystemExit(f"{m['id']}: plugins {unknown} are not first-party plugin ids")
     plugin_deps = [dists[p] for p in m.get("plugins", [])]
-    deps = [FRAMEWORK_REQ, *m.get("requires", []), *[f"{d}>={m['version']}" for d in plugin_deps]]
+    deps = [
+        FRAMEWORK_REQ,
+        "frontier-plugins>=1,<2",
+        *m.get("requires", []),
+        *[f"{d}>={versions[d]}" for d in plugin_deps],
+    ]
     description = m.get("summary") or m["name"]
     extras: dict[str, list[str]] = {}
     for opt in m.get("optional", []):
@@ -149,7 +156,9 @@ def pyproject(module: str, m: dict[str, Any], dists: dict[str, str]) -> str:
             'project.entry-points."frontier.exporters"', {m["exporter"]["vendor"]: module}
         )
     out += f"\n[build-system]\n{BUILD}\n"
-    sources = {FRAMEWORK: "{ workspace = true }"} | {d: "{ workspace = true }" for d in plugin_deps}
+    sources = {FRAMEWORK: "{ workspace = true }", "frontier-plugins": "{ workspace = true }"} | {
+        d: "{ workspace = true }" for d in plugin_deps
+    }
     out += "\n[tool.uv.sources]\n" + "".join(f"{k} = {v}\n" for k, v in sorted(sources.items()))
     return out
 
@@ -175,7 +184,9 @@ def readme(m: dict[str, Any], module: str) -> str:
     return "\n".join(lines)
 
 
-def all_pyproject(dists: list[str], version: str, *, public: bool = False) -> str:
+def all_pyproject(
+    dists: list[str], version: str, versions: dict[str, str], *, public: bool = False
+) -> str:
     name = "frontier-connectors-oss" if public else "frontier-connectors-all"
     description = "open-tool and neutral-format" if public else "connector, exporter and importer"
     out = (
@@ -192,7 +203,7 @@ def all_pyproject(dists: list[str], version: str, *, public: bool = False) -> st
         + "dependencies = [\n"
         f"  {_toml_str(FRAMEWORK_REQ)},\n"
     )
-    out += "".join(f"  {_toml_str(d + '>=' + version)},\n" for d in dists)
+    out += "".join(f"  {_toml_str(d + '>=' + versions[d])},\n" for d in dists)
     out += f"]\n\n[build-system]\n{BUILD}\n\n[tool.uv.sources]\n"
     out += "".join(f"{d} = {{ workspace = true }}\n" for d in sorted([FRAMEWORK, *dists]))
     return out
@@ -414,13 +425,10 @@ def main() -> int:
     manifests = load_manifests()
     dists = {m["id"]: dist_name(m) for _, _, m in manifests}
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    versions = {dist_name(m): m["version"] for _, _, m in manifests}
     outputs: dict[Path, str] = {}
     for directory, module, m in manifests:
-        if m["version"] != version:
-            raise SystemExit(
-                f"{m['id']}: version {m['version']} differs from the framework {version}"
-            )
-        outputs[directory / "pyproject.toml"] = pyproject(module, m, dists)
+        outputs[directory / "pyproject.toml"] = pyproject(module, m, dists, versions)
         dependencies = [
             dists[pid] + ("-py" if pid in {"openfoam", "vtk"} else "")
             for pid in m.get("plugins", [])
@@ -433,7 +441,9 @@ def main() -> int:
         )
         if not (directory / "README.md").is_file():
             outputs[directory / "README.md"] = readme(m, module)
-    outputs[PLUGINS / "all" / "pyproject.toml"] = all_pyproject(sorted(dists.values()), version)
+    outputs[PLUGINS / "all" / "pyproject.toml"] = all_pyproject(
+        sorted(dists.values()), version, versions
+    )
     outputs[PLUGINS / "all" / "project.json"] = nx_project(
         PLUGINS / "all",
         "frontier-connectors-all",
@@ -445,6 +455,7 @@ def main() -> int:
     outputs[PLUGINS / "oss" / "pyproject.toml"] = all_pyproject(
         sorted(d for pid, d in dists.items() if pid in PUBLIC_PLUGINS),
         version,
+        versions,
         public=True,
     )
     outputs[PLUGINS / "oss" / "project.json"] = nx_project(

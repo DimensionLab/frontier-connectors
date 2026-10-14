@@ -1,6 +1,6 @@
 [project]
 name = "frontier-connectors"
-version = "0.9.2"
+version = "0.9.3"
 description = "DimensionLab Frontier – the connector framework: plugin manager, neutral sample model and the frontier-dataset v1.1 writer. Connectors, vendor-side exporters and importers are separate plugin distributions (frontier-connector-*, frontier-exporter-*)"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -10,15 +10,16 @@ license = "Apache-2.0"
 # copyleft, proprietary or heavyweight is an optional, lazily imported package listed under
 # [[optional]] there and explained by `python -m frontier_connectors plugins doctor`.
 dependencies = [
+  "frontier-plugins>=1,<2",
   "numpy>=1.26",     # BSD-3
   "zarr>=3.0",       # MIT
   "numcodecs>=0.15", # MIT
 ]
 
 [project.optional-dependencies]
-dataset = ["frontier-data>=0.9.2,<0.10.0"]             # Apache-2.0; reference v1.1 writers and validator
-config = ["frontier>=0.9.2,<0.10.0"]                   # Apache-2.0; layered settings, credential store, policy
-test = ["pytest>=8.3", "packaging", "frontier>=0.9.2,<0.10.0", "frontier-data>=0.9.2,<0.10.0"]
+dataset = ["frontier-data>=0.9.3,<0.10.0"]             # Apache-2.0; reference v1.1 writers and validator
+config = ["frontier>=0.9.3,<0.10.0"]                   # Apache-2.0; layered settings, credential store, policy
+test = ["pytest>=8.3", "packaging", "frontier>=0.9.3,<0.10.0", "frontier-data>=0.9.3,<0.10.0"]
 
 [project.scripts]
 frontier-connectors = "frontier_connectors.cli:main"

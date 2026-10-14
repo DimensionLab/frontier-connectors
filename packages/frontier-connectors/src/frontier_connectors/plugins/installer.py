@@ -199,6 +199,7 @@ def catalog_entry(manifest: dict[str, Any], dist: str) -> dict[str, Any]:
         "name": manifest["name"],
         "summary": manifest.get("summary", ""),
         "version": manifest["version"],
+        "api": manifest.get("api", {}),
         "data_model_version": manifest["data_model_version"],
         "vendor": manifest.get("vendor", ""),
         "formats": list(manifest.get("formats", [])),

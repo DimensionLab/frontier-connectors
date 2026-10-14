@@ -15,6 +15,7 @@ from frontier_connectors.plugins import auth as auth_mod
 from frontier_connectors.plugins import discovery, exporters, installer
 from frontier_connectors.plugins import state as state_mod
 from frontier_connectors.plugins.manifest import DATA_MODEL_VERSION
+from frontier_plugins import API_VERSIONS, check_requirement
 
 _REQ_NAME = re.compile(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 
@@ -41,15 +42,18 @@ def installed_version(package: str, module: str = "") -> str | None:
 
 
 def check_plugin(
-    rec: discovery.PluginRecord, st: state_mod.PluginState, load: bool
+    rec: discovery.PluginRecord,
+    st: state_mod.PluginState,
+    load: bool,
+    by_id: dict[str, discovery.PluginRecord] | None = None,
 ) -> dict[str, Any]:
     row = rec.to_dict()
     m = rec.manifest
-    by_id = {r.id: r for r in discovery.discover(st)}
+    if by_id is None:
+        by_id = {r.id: r for r in discovery.discover(st)}
     requires = []
     for req in m.requires if m else []:
-        version = installed_version(req)
-        requires.append({"requirement": req, "installed": version})
+        requires.append(check_requirement(req))
     needs_plugins = []
     for pid in m.plugins if m else []:
         other = by_id.get(pid)
@@ -107,7 +111,7 @@ def check_plugin(
                 | ({} if ok else {"error": "script directory is missing"})
             )
     problems = list(rec.problems) if rec.status in ("invalid", "incompatible") else []
-    problems += [f"missing requirement {r['requirement']}" for r in requires if not r["installed"]]
+    problems += [r["error"] for r in requires if not r["ok"]]
     problems += [
         f"needs plugin {p['plugin']} ({p['status']})" for p in needs_plugins if p["fix"] is not None
     ]
@@ -120,7 +124,8 @@ def check_plugin(
             "optional_status": optional,
             "loads": loads,
             "problems": problems,
-            "notes": list(rec.problems) if rec.status not in ("invalid", "incompatible") else [],
+            "notes": rec.compatibility_warnings
+            + (list(rec.problems) if rec.status not in ("invalid", "incompatible") else []),
             "ok": not problems,
         }
     )
@@ -130,7 +135,8 @@ def check_plugin(
 def doctor(load: bool = True) -> dict[str, Any]:
     st = state_mod.load()
     records = discovery.discover(st)
-    rows = [check_plugin(r, st, load) for r in records]
+    by_id = {r.id: r for r in records}
+    rows = [check_plugin(r, st, load, by_id) for r in records]
     try:
         cmd: list[str] | None = installer.installer_command()
         installer_error = ""
@@ -143,6 +149,7 @@ def doctor(load: bool = True) -> dict[str, Any]:
     stale = exporters.stale_copies()
     return {
         "framework": {
+            "apis": dict(API_VERSIONS),
             "dist": discovery.FRAMEWORK_DIST,
             "version": framework,
             "data_model_version": DATA_MODEL_VERSION,

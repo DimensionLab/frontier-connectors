@@ -22,6 +22,7 @@ impl Default for OpenFoamConnector {
                 id: "connector-openfoam".into(),
                 name: "OpenFOAM".into(),
                 version: env!("CARGO_PKG_VERSION").into(),
+                api_major: 1,
                 kind: PluginKind::Connector,
                 data_model_version: DATA_MODEL_VERSION,
                 description: "Imports OpenFOAM cases (ESI and Foundation variants)".into(),
