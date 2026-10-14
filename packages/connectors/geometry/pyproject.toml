@@ -2,13 +2,13 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-geometry"
-version = "0.9.0"
+version = "0.9.1"
 description = "DimensionLab Frontier plugin: STL, OBJ, PLY, OFF surfaces; STEP, IGES, BREP"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = "Apache-2.0"
 dependencies = [
-  "frontier-connectors>=0.9.0,<0.10",
+  "frontier-connectors>=0.9.1,<0.10",
 ]
 
 [project.entry-points."frontier.plugins"]
