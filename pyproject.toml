@@ -42,7 +42,7 @@ src = ["packages/*/src"]
 select = ["E", "F", "I", "B", "UP", "N", "W"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["arrayroute", "frontier", "frontier_agent", "frontier_connectors", "frontier_data", "frontier_deploy", "frontier_eval", "frontier_examples", "frontier_explain", "frontier_hub", "frontier_physicsnemo", "frontier_planner", "frontier_plugins", "frontier_prep", "frontier_train"]
+known-first-party = ["frontier", "frontier_connectors", "frontier_data", "frontier_hub", "frontier_native", "frontier_physicsnemo", "frontier_plugins", "frontier_prep"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages/connectors/arrays/", "packages/connectors/catalyst/", "packages/connectors/cgns/", "packages/connectors/code-saturne/", "packages/connectors/ensight/", "packages/connectors/exporter-catalyst/", "packages/connectors/geometry/", "packages/connectors/meshio/", "packages/connectors/nek5000/", "packages/connectors/openfoam/", "packages/connectors/oss/", "packages/connectors/palabos/", "packages/connectors/pyfr/", "packages/connectors/tabular/", "packages/connectors/vtk/", "packages/frontier-connectors/"]

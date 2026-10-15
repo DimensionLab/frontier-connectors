@@ -137,31 +137,6 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 # -- manifest -----------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("api,status", [(">=1,<2", "enabled"), (">=2,<3", "incompatible")])
-def test_model_extension_discovery_accepts_independent_version_without_import(
-    site: Path, api: str, status: str
-) -> None:
-    from frontier_connectors.plugins.health import check_plugin
-
-    doc = dict(GOOD) | {
-        "kind": "model",
-        "version": "17.3.0",
-        "connectors": {},
-        "api": {"models": api},
-    }
-    pkg = make_plugin(site, doc=doc, version="17.3.0", connector_source=None)
-    (pkg / "__init__.py").write_text('raise RuntimeError("discovery must not import models")')
-    entries = site / "toy_plugin-17.3.0.dist-info/entry_points.txt"
-    entries.write_text(entries.read_text() + "[frontier_train.models]\ntoyfmt = toy_plugin\n")
-    record = next(record for record in discovery.discover() if record.id == "toyfmt")
-    assert record.kind == "model" and record.status == status, record.problems
-    assert record.version == "17.3.0"
-    assert record.extensions["frontier_train.models"] == {"toyfmt": "toy_plugin"}
-    health = check_plugin(record, state_mod.load(), load=False, by_id={record.id: record})
-    assert health["ok"] == (status == "enabled")
-    assert "toy_plugin" not in sys.modules
-
-
 def test_manifest_validates_and_reports_every_problem_at_once() -> None:
     m = manifest.validate(dict(GOOD))
     assert m.id == "toyfmt" and m.kind == "connector" and m.maturity == "verified-synthetic"
