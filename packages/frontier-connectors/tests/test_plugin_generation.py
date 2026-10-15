@@ -9,6 +9,7 @@ from pathlib import Path
 def test_generator_uses_plugin_and_dependency_versions():
     path = Path(__file__).parents[1] / "tools/sync_plugins.py"
     spec = importlib.util.spec_from_file_location("sync_plugins", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     manifest = {
