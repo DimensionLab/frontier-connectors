@@ -356,7 +356,11 @@ def marketplace(manifests: list[tuple[Path, str, dict[str, Any]]]) -> str:
         if exporter:
             files = directory / "src" / module / exporter.get("files", "files")
             exporter["files"] = sorted(
-                str(f.relative_to(files)) for f in files.rglob("*") if f.is_file()
+                str(f.relative_to(files))
+                for f in files.rglob("*")
+                if f.is_file()
+                and "__pycache__" not in f.relative_to(files).parts
+                and f.suffix not in {".pyc", ".pyo"}
             )
         author = dict(m.get("author", {}))
 

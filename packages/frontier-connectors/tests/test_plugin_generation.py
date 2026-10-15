@@ -30,3 +30,30 @@ def test_generator_uses_plugin_and_dependency_versions():
     assert "frontier-connector-arrays>=2.4.0" in project["dependencies"]
     assert "frontier-plugins>=1,<2" in project["dependencies"]
     assert "frontier-connectors>=0.9.0" in project["dependencies"]
+
+
+def test_marketplace_excludes_exporter_python_cache(tmp_path, monkeypatch):
+    import json
+
+    path = Path(__file__).parents[1] / "tools/sync_plugins.py"
+    spec = importlib.util.spec_from_file_location("sync_plugins", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    files = tmp_path / "src" / "example_exporter" / "files"
+    (files / "__pycache__").mkdir(parents=True)
+    (files / "export.py").write_text("print('export')\n")
+    (files / "__pycache__" / "export.cpython-312.pyc").write_bytes(b"bytecode")
+    (files / "export.pyc").write_bytes(b"bytecode")
+    monkeypatch.setattr(module, "_registry_rows", lambda _: [])
+    monkeypatch.setattr(module, "last_changed", lambda _: "")
+    manifest = {
+        "id": "example",
+        "kind": "exporter",
+        "name": "Example",
+        "version": "1.0.0",
+        "data_model_version": "1.1",
+        "exporter": {"vendor": "example", "files": "files"},
+    }
+    doc = json.loads(module.marketplace([(tmp_path, "example_exporter", manifest)]))
+    assert doc["plugins"][0]["exporter"]["files"] == ["export.py"]
