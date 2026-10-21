@@ -18,8 +18,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dataset = ["frontier-data>=0.9.3,<0.10.0"]             # Apache-2.0; reference v1.1 writers and validator
-config = ["frontier>=0.9.3,<0.10.0"]                   # Apache-2.0; layered settings, credential store, policy
-test = ["pytest>=8.3", "packaging", "frontier>=0.9.3,<0.10.0", "frontier-data>=0.9.3,<0.10.0"]
+config = ["frontier>=0.9,<1"]                   # Apache-2.0; layered settings, credential store, policy
+test = ["pytest>=8.3", "packaging", "frontier>=0.9,<1", "frontier-data>=0.9.3,<0.10.0"]
 
 [project.scripts]
 frontier-connectors = "frontier_connectors.cli:main"
