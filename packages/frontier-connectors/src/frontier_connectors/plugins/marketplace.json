@@ -531,6 +531,70 @@
       "changelog": ""
     },
     {
+      "id": "gltf",
+      "kind": "connector",
+      "dist": "frontier-connector-gltf",
+      "module": "frontier_connector_gltf",
+      "folder": "gltf",
+      "name": "glTF / Ansys Viewer (AVZ)",
+      "description": "Reads glTF 2.0 / GLB scenes (ParaView, Blender, trimesh exports) and the glTF 1.0 scenes inside Ansys Viewer .avz files written by CFD-Post, Mechanical and Workbench. Coloured surfaces, streamlines and vector lines become samples; the Ansys colour variable is kept as a physical scalar with its legend range, so results reach Frontier and the Omniverse pipeline without an Ansys licence.",
+      "summary": "glTF 2.0 and GLB scenes, and Ansys Viewer .avz exports with their physical colour variables",
+      "version": "0.9.3",
+      "data_model_version": "1.1",
+      "author": {
+        "name": "DimensionLab",
+        "company": "DimensionLab s.r.o.",
+        "email": "hello@dimensionlab.org",
+        "url": "https://dimensionlab.org"
+      },
+      "official": true,
+      "category": "file-format",
+      "tags": [
+        "mesh",
+        "visualisation",
+        "omniverse",
+        "ansys",
+        "open-source"
+      ],
+      "keywords": [],
+      "icon": "",
+      "homepage": "https://dimensionlab.org",
+      "license": "Apache-2.0",
+      "updated": "2026-10-27",
+      "vendor": "Khronos (open format); Ansys Viewer export",
+      "maturity": "verified-synthetic",
+      "formats": [
+        "gltf",
+        "glb",
+        "avz"
+      ],
+      "extensions": [
+        ".gltf",
+        ".glb",
+        ".avz"
+      ],
+      "kinds": [
+        "surface",
+        "mesh",
+        "point_cloud"
+      ],
+      "temporal": [
+        "steady"
+      ],
+      "requires": [],
+      "plugins": [],
+      "suggests": [],
+      "optional": [],
+      "connectors": [
+        "gltf"
+      ],
+      "importers": [],
+      "exporter": null,
+      "auth": [],
+      "readme": "# frontier-connector-gltf\n\nReads glTF 2.0 / GLB scenes and the glTF 1.0 scenes inside Ansys Viewer `.avz` files\n(CFD-Post, Mechanical, Workbench). Every node primitive becomes one zone: triangles are a\n`surface` sample, line segments (streamlines, vectors, wireframes) a `mesh` sample of line\ncells with a `line_id` static field, points a `point_cloud`.\n\n## Install\n\n```bash\npython -m frontier_connectors plugins install gltf\npython -m frontier_connectors plugins info gltf\n```\n\n## Status\n\n**`gltf`** (`verified-synthetic`): glTF 2.0 (`.gltf` with external or data-URI buffers, `.glb`)\nand the Ansys glTF 1.0 dialect in `.avz` zips. Vertex colours (`COLOR_0`) become the field\n`color`; one-component custom attributes (`_PRESSURE`) become scalar fields; the Ansys colour\nvariable, written as a one-component texture coordinate holding the physical values, becomes\na scalar (`legend` unless named) with its legend range in the sample metadata. Node\ntransforms are applied. Animations, textures, morph targets, skins and sparse accessors are\nnot read. Verified on synthetic files and on exports from CFD-Post.\n\n## Getting the data out\n\nCFD-Post or Mechanical: File > Export > Ansys Viewer File (.avz). The export keeps the\ncoloured surfaces, isosurfaces, planes, streamlines and vectors of the current view with their\nvalues and legend ranges, without a licence on the reading side. ParaView: File > Export\nScene (.gltf / .glb). Blender and trimesh write glTF 2.0 directly.\n\n## Options\n\n| option              | meaning                                                                |\n| ------------------- | ---------------------------------------------------------------------- |\n| `variables`         | `{\"zone glob\": \"field name\"}` names the Ansys colour variable per zone |\n| `units`             | `{\"field name\": \"m s^-1\"}` units recorded for the fields               |\n| `scalar_name`       | default name of the Ansys colour variable (`legend`)                   |\n| `scale`             | multiply coordinates (0.001 for a millimetre scene)                    |\n| `include_2d`        | also read screen-space overlays (legends, text)                        |\n| `include_wireframe` | also read `Wireframe` nodes                                            |\n\n## Requirements and licence\n\nLicence: Apache-2.0. No optional packages: numpy only.\n",
+      "changelog": ""
+    },
+    {
       "id": "meshio",
       "kind": "connector",
       "dist": "frontier-connector-meshio",
@@ -1235,6 +1299,35 @@
       "plugin": "geometry",
       "export_help": "Any CAD or meshing tool exports STL / OBJ / PLY. For STEP / IGES / BREP install cadquery-ocp (pip install cadquery-ocp) and tune options tessellation={'linear_deflection': ..., 'angular_deflection': ...}. Put a design sweep in one directory to convert it as one dataset.",
       "note": "STL, OBJ, PLY and OFF are read with built-in parsers. STEP, IGES and BREP need cadquery-ocp, or gmsh on request. OBJ materials and textures, PLY tristrips and binary STL colour attributes are ignored."
+    },
+    {
+      "id": "gltf",
+      "name": "glTF / Ansys Viewer (AVZ)",
+      "vendor": "Khronos (open format); Ansys Viewer export",
+      "formats": [
+        "gltf",
+        "glb",
+        "avz"
+      ],
+      "extensions": [
+        ".gltf",
+        ".glb",
+        ".avz"
+      ],
+      "license": "Apache-2.0",
+      "maturity": "verified-synthetic",
+      "temporal": [
+        "steady"
+      ],
+      "kinds": [
+        "surface",
+        "mesh",
+        "point_cloud"
+      ],
+      "requires": [],
+      "plugin": "gltf",
+      "export_help": "CFD-Post / Mechanical: File > Export > Ansys Viewer File (.avz) keeps the coloured surfaces, streamlines and vectors of the current view with their physical values. Any tool that writes glTF 2.0 (ParaView, Blender, trimesh) works too.",
+      "note": "glTF 2.0 and the glTF 1.0 dialect inside .avz; vertex colours and one-component custom attributes become fields. Animations and textures are not read."
     },
     {
       "id": "gmsh",

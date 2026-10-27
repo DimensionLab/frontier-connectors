@@ -56,6 +56,7 @@ PUBLIC_PLUGINS = frozenset(
         "ensight",
         "exporter-catalyst",
         "geometry",
+        "gltf",
         "meshio",
         "nek5000",
         "openfoam",
@@ -356,7 +357,7 @@ def marketplace(manifests: list[tuple[Path, str, dict[str, Any]]]) -> str:
         if exporter:
             files = directory / "src" / module / exporter.get("files", "files")
             exporter["files"] = sorted(
-                str(f.relative_to(files))
+                f.relative_to(files).as_posix()
                 for f in files.rglob("*")
                 if f.is_file()
                 and "__pycache__" not in f.relative_to(files).parts
@@ -488,7 +489,7 @@ def main() -> int:
         stale.append(path)
         if not args.check:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
+            path.write_text(text, encoding="utf-8", newline="\n")
     rel = [str(p.relative_to(ROOT.parent)) for p in stale]
     if args.check and stale:
         print("stale generated files (run tools/sync_plugins.py):\n  " + "\n  ".join(rel))

@@ -28,6 +28,7 @@ python -m frontier_connectors convert path/to/case --to datasets/my-cases
 - `packages/connectors/ensight/`: Python package `frontier-connector-ensight`
 - `packages/connectors/exporter-catalyst/`: Python package `frontier-exporter-catalyst`
 - `packages/connectors/geometry/`: Python package `frontier-connector-geometry`
+- `packages/connectors/gltf/`: Python package `frontier-connector-gltf`
 - `packages/connectors/meshio/`: Python package `frontier-connector-meshio`
 - `packages/connectors/nek5000/`: Python package `frontier-connector-nek5000`
 - `packages/connectors/openfoam/`: Python package `frontier-connector-openfoam`

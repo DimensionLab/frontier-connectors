@@ -249,6 +249,13 @@ pub const FORMATS: &[FormatSpec] = &[
         access: Access::Direct,
     },
     FormatSpec {
+        id: "gltf",
+        name: "glTF / Ansys Viewer (AVZ)",
+        vendor: "Khronos / Ansys",
+        extensions: &[".gltf", ".glb", ".avz"],
+        access: Access::Direct,
+    },
+    FormatSpec {
         id: "nek5000",
         name: "Nek5000 / NekRS field files",
         vendor: "Argonne",

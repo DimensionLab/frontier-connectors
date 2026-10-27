@@ -14,6 +14,7 @@ dependencies = [
   "frontier-connector-code-saturne>=0.9.3",
   "frontier-connector-ensight>=0.9.3",
   "frontier-connector-geometry>=0.9.3",
+  "frontier-connector-gltf>=0.9.3",
   "frontier-connector-meshio>=0.9.3",
   "frontier-connector-nek5000>=0.9.3",
   "frontier-connector-openfoam>=0.9.3",
@@ -35,6 +36,7 @@ frontier-connector-cgns = { workspace = true }
 frontier-connector-code-saturne = { workspace = true }
 frontier-connector-ensight = { workspace = true }
 frontier-connector-geometry = { workspace = true }
+frontier-connector-gltf = { workspace = true }
 frontier-connector-meshio = { workspace = true }
 frontier-connector-nek5000 = { workspace = true }
 frontier-connector-openfoam = { workspace = true }

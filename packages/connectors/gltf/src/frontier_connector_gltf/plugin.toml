@@ -1,0 +1,31 @@
+schema = 1
+id = "gltf"
+kind = "connector"
+name = "glTF / Ansys Viewer (AVZ)"
+summary = "glTF 2.0 and GLB scenes, and Ansys Viewer .avz exports with their physical colour variables"
+version = "0.9.3"
+data_model_version = "1.1"
+vendor = "Khronos (open format); Ansys Viewer export"
+formats = ["gltf", "glb", "avz"]
+maturity = "verified-synthetic"
+licence = "Apache-2.0"
+description = "Reads glTF 2.0 / GLB scenes (ParaView, Blender, trimesh exports) and the glTF 1.0 scenes inside Ansys Viewer .avz files written by CFD-Post, Mechanical and Workbench. Coloured surfaces, streamlines and vector lines become samples; the Ansys colour variable is kept as a physical scalar with its legend range, so results reach Frontier and the Omniverse pipeline without an Ansys licence."
+category = "file-format"
+tags = ["mesh", "visualisation", "omniverse", "ansys", "open-source"]
+homepage = "https://dimensionlab.org"
+readme = "README.md"
+requires = []
+plugins = []
+suggests = []
+
+[connectors]
+gltf = "frontier_connector_gltf.connector:GltfConnector"
+
+[author]
+name = "DimensionLab"
+company = "DimensionLab s.r.o."
+email = "hello@dimensionlab.org"
+url = "https://dimensionlab.org"
+
+[api]
+connectors = ">=1,<2"
