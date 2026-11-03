@@ -2,7 +2,7 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-tabular"
-version = "0.9.3"
+version = "0.9.6"
 description = "DimensionLab Frontier plugin: CSV, TSV and text tables, Parquet, OpenFOAM probes"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"

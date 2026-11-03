@@ -2,7 +2,7 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-arrays"
-version = "0.9.3"
+version = "0.9.6"
 description = "DimensionLab Frontier plugin: NetCDF 3/4, generic HDF5 and Zarr v2/v3"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"

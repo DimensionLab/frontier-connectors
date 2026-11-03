@@ -74,6 +74,8 @@ HEADER = (
 
 
 def dist_name(manifest: dict[str, Any]) -> str:
+    if manifest.get("_distribution"):
+        return str(manifest["_distribution"])
     pid = manifest["id"]
     if manifest["kind"] == "exporter":
         return "frontier-" + pid if pid.startswith("exporter-") else "frontier-exporter-" + pid
@@ -102,6 +104,29 @@ def load_manifests() -> list[tuple[Path, str, dict[str, Any]]]:
     if dup:
         raise SystemExit(f"duplicate plugin ids: {dup}")
     return sorted(found, key=lambda t: t[2]["id"])
+
+
+def optional_manifests() -> list[tuple[Path, str, dict[str, Any]]]:
+    """Discover independently packaged extensions without adding them to connector bundles."""
+    from frontier_connectors.plugins.manifest import validate
+
+    found = []
+    for project in sorted(ROOT.parent.glob("*/pyproject.toml")):
+        metadata = tomllib.loads(project.read_text())
+        if not metadata.get("tool", {}).get("frontier", {}).get("marketplace", False):
+            continue
+        package = metadata["project"]
+        entry_points = package.get("entry-points", {}).get("frontier.plugins", {})
+        for plugin_id, module in entry_points.items():
+            manifest = project.parent / "src" / module.replace(".", "/") / "plugin.toml"
+            doc = tomllib.loads(manifest.read_text())
+            validate(doc, source=str(manifest))
+            if doc["version"] != package["version"] or doc["id"] != plugin_id:
+                raise SystemExit(f"{manifest}: distribution version or entry-point mismatch")
+            doc.setdefault("data_model_version", "")
+            doc["_distribution"] = package["name"]
+            found.append((project.parent, module, doc))
+    return found
 
 
 def _toml_str(text: str) -> str:
@@ -259,7 +284,11 @@ def catalog(manifests: list[tuple[Path, str, dict[str, Any]]]) -> str:
     sys.path.insert(0, str(ROOT / "src"))
     from frontier_connectors.plugins.installer import catalog_entry
 
-    rows = [catalog_entry(m, dist_name(m)) for _, _, m in manifests]
+    rows = [
+        catalog_entry(m, dist_name(m))
+        | {"bundle": "optional" if m.get("_distribution") else "connectors"}
+        for _, _, m in manifests
+    ]
     doc = {
         "schema": "frontier-plugin-catalog/1",
         "generated_by": "tools/sync_plugins.py",
@@ -473,8 +502,9 @@ def main() -> int:
             if pid in PUBLIC_PLUGINS
         ],
     )
-    outputs[CATALOG] = catalog(manifests)
-    outputs[MARKETPLACE] = marketplace(manifests)
+    listed = sorted(manifests + optional_manifests(), key=lambda item: item[2]["id"])
+    outputs[CATALOG] = catalog(listed)
+    outputs[MARKETPLACE] = marketplace(listed)
     stale = []
     for path, text in outputs.items():
         current = path.read_text(encoding="utf-8") if path.is_file() else None

@@ -2,7 +2,7 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-cgns"
-version = "0.9.3"
+version = "0.9.6"
 description = "DimensionLab Frontier plugin: CGNS files (HDF5 and ADF)"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -12,7 +12,7 @@ dependencies = [
   "frontier-plugins>=1,<2",
   "h5py>=3.10",
   "vtk>=9.3",
-  "frontier-connector-ensight>=0.9.3",
+  "frontier-connector-ensight>=0.9.6",
 ]
 
 [project.entry-points."frontier.plugins"]

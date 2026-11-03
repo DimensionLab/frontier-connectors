@@ -26,7 +26,30 @@ use frontier_core::Result;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-/// What a plugin is: `connector`, `exporter` or `importer`.
+#[cfg(test)]
+mod data_adapter_tests {
+    use super::*;
+
+    #[test]
+    fn plugin_bridge_preserves_data_adapter_capabilities() {
+        let value = serde_json::json!({
+            "id": "community-array", "kind": "data-adapter",
+            "api": {"data_adapters": ">=1,<2"},
+            "data_adapters": {"reader": {
+                "stages": ["read"], "devices": ["cpu"],
+                "platforms": ["Linux", "Windows"], "determinism": "exact"
+            }}
+        });
+        let plugin: PluginInfo = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(plugin.kind, PluginKind::DataAdapter);
+        let roundtrip = serde_json::to_value(plugin).unwrap();
+        assert_eq!(roundtrip["data_adapters"], value["data_adapters"]);
+        assert_eq!(roundtrip["api"], value["api"]);
+        assert_eq!(roundtrip["kind"], "data-adapter");
+    }
+}
+
+/// Extension families reported by the installed Python plugin registry.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PluginKind {
@@ -39,6 +62,10 @@ pub enum PluginKind {
     Geometry,
     Converter,
     Host,
+    Model,
+    Profiler,
+    #[serde(rename = "data-adapter")]
+    DataAdapter,
 }
 
 /// Load state of a plugin.
@@ -87,6 +114,7 @@ pub struct PluginInfo {
     /// Why the plugin is `invalid` / `incompatible`; notes otherwise.
     pub problems: Vec<String>,
     pub api: std::collections::BTreeMap<String, String>,
+    pub data_adapters: std::collections::BTreeMap<String, serde_json::Value>,
     pub host_apis: std::collections::BTreeMap<String, String>,
     pub compatibility_warnings: Vec<String>,
     pub extensions: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,

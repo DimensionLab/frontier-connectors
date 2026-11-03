@@ -8,7 +8,7 @@
       "kind": "connector",
       "name": "Array stores (NetCDF, HDF5, Zarr)",
       "summary": "NetCDF 3/4, generic HDF5 and Zarr v2/v3",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -51,7 +51,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "catalyst",
@@ -59,7 +60,7 @@
       "kind": "connector",
       "name": "ParaView Catalyst 2 / in-situ streams",
       "summary": "In-situ streams: Conduit Blueprint spool, relay files, ADIOS2",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2",
         "importers": ">=1,<2"
@@ -120,7 +121,8 @@
         "catalyst"
       ],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "cgns",
@@ -128,7 +130,7 @@
       "kind": "connector",
       "name": "CGNS",
       "summary": "CGNS files (HDF5 and ADF)",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -154,7 +156,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "code-saturne",
@@ -162,7 +165,7 @@
       "kind": "connector",
       "name": "code_saturne",
       "summary": "code_saturne postprocessing output",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -188,7 +191,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "ensight",
@@ -196,7 +200,7 @@
       "kind": "connector",
       "name": "EnSight Gold",
       "summary": "EnSight Gold and EnSight 6 case files",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -219,7 +223,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "exporter-catalyst",
@@ -227,7 +232,7 @@
       "kind": "exporter",
       "name": "ParaView Catalyst 2 / in-situ emitter",
       "summary": "Solver-side emitter and Catalyst 2 pipeline script for in-situ streaming",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "exporters": ">=1,<2"
       },
@@ -245,7 +250,8 @@
       "exporters": [
         "catalyst"
       ],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "geometry",
@@ -253,7 +259,7 @@
       "kind": "connector",
       "name": "Geometry",
       "summary": "STL, OBJ, PLY, OFF surfaces; STEP, IGES, BREP",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -294,7 +300,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "gltf",
@@ -302,7 +309,7 @@
       "kind": "connector",
       "name": "glTF / Ansys Viewer (AVZ)",
       "summary": "glTF 2.0 and GLB scenes, and Ansys Viewer .avz exports with their physical colour variables",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -324,7 +331,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "meshio",
@@ -332,7 +340,7 @@
       "kind": "connector",
       "name": "Mesh formats (Exodus II, XDMF, Gmsh, MED, SU2, meshio)",
       "summary": "Exodus II, XDMF, Gmsh MSH, MED, SU2 and other meshio formats",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -377,7 +385,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "nek5000",
@@ -385,7 +394,7 @@
       "kind": "connector",
       "name": "Nek5000 / NekRS",
       "summary": "Nek5000 and NekRS binary field files",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -407,7 +416,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "openfoam",
@@ -415,7 +425,7 @@
       "kind": "connector",
       "name": "OpenFOAM",
       "summary": "OpenFOAM case directories",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -438,7 +448,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "palabos",
@@ -446,7 +457,7 @@
       "kind": "connector",
       "name": "Palabos",
       "summary": "Palabos VTK image output directories",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -469,7 +480,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "pyfr",
@@ -477,7 +489,7 @@
       "kind": "connector",
       "name": "PyFR",
       "summary": "PyFR mesh and solution files",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -500,7 +512,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "tabular",
@@ -508,7 +521,7 @@
       "kind": "connector",
       "name": "Tabular point data",
       "summary": "CSV, TSV and text tables, Parquet, OpenFOAM probes",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -541,7 +554,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     },
     {
       "id": "vtk",
@@ -549,7 +563,7 @@
       "kind": "connector",
       "name": "VTK",
       "summary": "VTK XML, legacy and VTKHDF files, PVD and .series time series",
-      "version": "0.9.3",
+      "version": "0.9.6",
       "api": {
         "connectors": ">=1,<2"
       },
@@ -574,7 +588,8 @@
       ],
       "importers": [],
       "exporters": [],
-      "auth": []
+      "auth": [],
+      "bundle": "connectors"
     }
   ]
 }

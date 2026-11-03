@@ -57,3 +57,22 @@ def test_marketplace_excludes_exporter_python_cache(tmp_path, monkeypatch):
     }
     doc = json.loads(module.marketplace([(tmp_path, "example_exporter", manifest)]))
     assert doc["plugins"][0]["exporter"]["files"] == ["export.py"]
+
+
+def test_optional_extensions_are_discoverable_without_joining_connector_bundle():
+    import json
+
+    path = Path(__file__).parents[1] / "tools/sync_plugins.py"
+    spec = importlib.util.spec_from_file_location("sync_plugins", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    optional = module.optional_manifests()
+    rows = {row["id"]: row for row in json.loads(module.catalog(optional))["plugins"]}
+    assert rows["frontier-optimize-geometry"]["dist"] == "frontier-optimize-geometry"
+    assert rows["frontier-optimize-geometry"]["version"] == "0.1.0"
+    assert rows["frontier-optimize-geometry"]["plugins"] == ["geometry"]
+    assert "prep" not in rows, "SDK entry points alone must not opt packages into distribution"
+    assert "frontier-optimize-geometry" not in {
+        manifest["id"] for _, _, manifest in module.load_manifests()
+    }

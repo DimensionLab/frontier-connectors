@@ -2,7 +2,7 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-meshio"
-version = "0.9.3"
+version = "0.9.6"
 description = "DimensionLab Frontier plugin: Exodus II, XDMF, Gmsh MSH, MED, SU2 and other meshio formats"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"

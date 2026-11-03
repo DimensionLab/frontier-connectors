@@ -2,7 +2,7 @@
 # change the manifest and run `uv run python packages/frontier-connectors/tools/sync_plugins.py`.
 [project]
 name = "frontier-connector-ensight"
-version = "0.9.3"
+version = "0.9.6"
 description = "DimensionLab Frontier plugin: EnSight Gold and EnSight 6 case files"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"

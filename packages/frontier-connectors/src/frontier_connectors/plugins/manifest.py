@@ -113,6 +113,7 @@ DATA_MODEL_VERSION = "1.1"
 MANIFEST_SCHEMA = 1
 MANIFEST_NAME = "plugin.toml"
 KINDS: tuple[str, ...] = (
+    "data-adapter",
     "connector",
     "exporter",
     "importer",
@@ -121,6 +122,8 @@ KINDS: tuple[str, ...] = (
     "geometry",
     "converter",
     "host",
+    "model",
+    "profiler",
 )
 
 #: entry-point groups
@@ -312,6 +315,7 @@ class PluginManifest:
     version: str
     data_model_version: str = ""
     api: dict[str, str] = field(default_factory=dict)
+    data_adapters: dict[str, dict[str, Any]] = field(default_factory=dict)
     vendor: str = ""
     summary: str = ""
     formats: list[str] = field(default_factory=list)
@@ -672,6 +676,24 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
         except InvalidSpecifier:
             problems.append(f"api.{family}: invalid version range {constraint!r}")
 
+    from frontier_plugins.data_adapters import declaration
+
+    data_adapters = doc.get("data_adapters", {})
+    if not isinstance(data_adapters, dict):
+        problems.append("data_adapters must be a table")
+        data_adapters = {}
+    for adapter_name in data_adapters:
+        try:
+            if not isinstance(adapter_name, str) or not _ID.fullmatch(adapter_name):
+                raise ValueError("Data adapter names must match [a-z0-9][a-z0-9-]*")
+            declaration(doc, adapter_name)
+        except ValueError as exc:
+            problems.append(str(exc))
+    if kind == "data-adapter" and not data_adapters:
+        problems.append("A data-adapter plugin must declare data_adapters")
+    if data_adapters and "data_adapters" not in api:
+        problems.append("api.data_adapters must declare the provided interface")
+
     manifest = PluginManifest(
         id=pid,
         kind=kind,
@@ -679,6 +701,7 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
         version=version,
         data_model_version=dmv,
         api=api,
+        data_adapters=data_adapters,
         vendor=text("vendor"),
         summary=text("summary"),
         formats=_str_list(doc, "formats", problems),

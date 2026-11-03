@@ -117,6 +117,7 @@ class PluginRecord:
             "installed": True,
             "problems": list(self.problems),
             "api": dict(m.api) if m else {},
+            "data_adapters": dict(m.data_adapters) if m else {},
             "host_apis": dict(API_VERSIONS),
             "compatibility_warnings": list(self.compatibility_warnings),
             "data_model_version": m.data_model_version if m else "",
@@ -176,7 +177,8 @@ def _record_with_manifest(
             if g not in (GROUP_CONNECTORS, GROUP_IMPORTERS, GROUP_EXPORTERS) and eps[g]
         },
         location=str(package_dir(module) or ""),
-        first_party=name.startswith(FIRST_PARTY_PREFIXES),
+        first_party=name.startswith(FIRST_PARTY_PREFIXES)
+        or any(row["dist"] == name for row in catalog()),
     )
     try:
         m = load_from_package(module)
@@ -199,6 +201,8 @@ def _record_with_manifest(
         )
     if m.importers != rec.importers:
         problems.append("[importers] of plugin.toml and the frontier.importers entry points differ")
+    if set(m.data_adapters) != set(eps.get("frontier.data_adapters", {})):
+        problems.append("data_adapters declarations and installed entry points differ")
     if m.exporter is not None and norm_vendor(m.exporter.vendor) not in {
         norm_vendor(v) for v in rec.exporters
     }:
@@ -275,6 +279,10 @@ def discover(state: state_mod.PluginState | None = None) -> list[PluginRecord]:
                             "geometry": "geometry",
                             "converters": "converter",
                             "hosts": "host",
+                            "models": "model",
+                            "profilers": "profiler",
+                            "views": "profiler",
+                            "data_adapters": "data-adapter",
                         }[next(ENTRY_POINT_APIS[g] for g in ENTRY_POINT_APIS if eps[g])]
                     )
                 )

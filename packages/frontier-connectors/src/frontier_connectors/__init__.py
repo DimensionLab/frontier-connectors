@@ -49,7 +49,7 @@ from frontier_connectors.registry import (
     register,
 )
 
-__version__ = "0.9.3"
+__version__ = "0.9.6"
 
 __all__ = [
     "ENTRY_POINT_GROUP",

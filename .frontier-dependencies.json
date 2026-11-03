@@ -1,5 +1,7 @@
 {
   "repositories": [
+    "isal-stream",
+    "arrayroute",
     "frontier-format",
     "frontier-sdk"
   ]

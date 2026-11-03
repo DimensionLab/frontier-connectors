@@ -633,6 +633,8 @@ def _tessellate_ocp(path: Path, tess: Mapping[str, Any]) -> list[Part]:
         loc = loc_cls()
         tri: Any = _static(brep_tool, "Triangulation")(face, loc)
         explorer.Next()
+        current_face = n_faces
+        n_faces += 1
         if tri is None:
             continue
         trsf = loc.Transformation()
@@ -648,9 +650,8 @@ def _tessellate_ocp(path: Path, tess: Mapping[str, Any]) -> list[Part]:
             conn = conn[:, ::-1]
         pts.append(nodes)
         tris.append(conn + base)
-        face_id.append(np.full(len(conn), n_faces, dtype=np.int32))
+        face_id.append(np.full(len(conn), current_face, dtype=np.int32))
         base += len(nodes)
-        n_faces += 1
     if not tris:
         raise _corrupt(path, "tessellation produced no triangles", "the shape has no faces")
     scale = max(diag, 1e-30)

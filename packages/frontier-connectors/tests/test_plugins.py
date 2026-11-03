@@ -137,6 +137,63 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 # -- manifest -----------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("api,status", [(">=1,<2", "enabled"), (">=2,<3", "incompatible")])
+def test_model_extension_discovery_accepts_independent_version_without_import(
+    site: Path, api: str, status: str
+) -> None:
+    from frontier_connectors.plugins.health import check_plugin
+
+    doc = dict(GOOD) | {
+        "kind": "model",
+        "version": "17.3.0",
+        "connectors": {},
+        "api": {"models": api},
+    }
+    pkg = make_plugin(site, doc=doc, version="17.3.0", connector_source=None)
+    (pkg / "__init__.py").write_text('raise RuntimeError("discovery must not import models")')
+    entries = site / "toy_plugin-17.3.0.dist-info/entry_points.txt"
+    entries.write_text(entries.read_text() + "[frontier_train.models]\ntoyfmt = toy_plugin\n")
+    record = next(record for record in discovery.discover() if record.id == "toyfmt")
+    assert record.kind == "model" and record.status == status, record.problems
+    assert record.version == "17.3.0"
+    assert record.extensions["frontier_train.models"] == {"toyfmt": "toy_plugin"}
+    health = check_plugin(record, state_mod.load(), load=False, by_id={record.id: record})
+    assert health["ok"] == (status == "enabled")
+    assert "toy_plugin" not in sys.modules
+
+
+@pytest.mark.parametrize("installed_name,status", [("reader", "enabled"), ("wrong", "invalid")])
+def test_data_adapter_manifest_matches_entry_points_without_import(site, installed_name, status):
+    doc = dict(GOOD) | {
+        "kind": "data-adapter",
+        "connectors": {},
+        "api": {"data_adapters": ">=1,<2"},
+    }
+    manifest_text = (
+        _toml(doc)
+        + """
+[data_adapters.reader]
+summary = "Test local array reader"
+stages = ["read"]
+devices = ["cpu"]
+platforms = ["Linux", "Darwin", "Windows"]
+determinism = "exact"
+"""
+    )
+    pkg = make_plugin(site, doc=doc, manifest_text=manifest_text, connector_source=None)
+    (pkg / "__init__.py").write_text('raise RuntimeError("must not import during discovery")')
+    entries = site / "toy_plugin-1.2.3.dist-info/entry_points.txt"
+    entries.write_text(
+        entries.read_text()
+        + f"[frontier.data_adapters]\n{installed_name} = toy_plugin:open_array\n"
+    )
+    record = next(record for record in discovery.discover() if record.id == "toyfmt")
+    assert record.status == status, record.problems
+    assert "toy_plugin" not in sys.modules
+    if status == "enabled":
+        assert record.to_dict()["data_adapters"]["reader"]["devices"] == ["cpu"]
+
+
 def test_manifest_validates_and_reports_every_problem_at_once() -> None:
     m = manifest.validate(dict(GOOD))
     assert m.id == "toyfmt" and m.kind == "connector" and m.maturity == "verified-synthetic"
@@ -194,7 +251,10 @@ def test_first_party_manifests_and_generated_files_are_in_sync() -> None:
         assert rec is not None, f"{pid} is in the catalog but not installed in the workspace"
         assert rec.status == "enabled", (pid, rec.problems)
         assert rec.first_party and rec.manifest is not None
-        assert rec.manifest.data_model_version == manifest.DATA_MODEL_VERSION
+        if rec.manifest.kind in ("connector", "importer", "exporter"):
+            assert rec.manifest.data_model_version == manifest.DATA_MODEL_VERSION
+        else:
+            assert rec.manifest.api, "Optional extensions must declare their API compatibility"
 
 
 # -- state --------------------------------------------------------------------------------------
@@ -212,9 +272,7 @@ def test_state_file_round_trip_and_damage(tmp_path: Path) -> None:
     st.deployed.append(state_mod.Deployed("matlab", "exporter-matlab", "0.2.0", "/c/m", "now"))
     state_mod.save(st)
     again = state_mod.load()
-    assert again.is_disabled("plugins", "luminary") and again.is_disabled(
-        "connectors", "hdf5"
-    )
+    assert again.is_disabled("plugins", "luminary") and again.is_disabled("connectors", "hdf5")
     assert again.find_links == ['/mnt/usb/wheels "x"'] and again.deployed[0].vendor == "matlab"
     assert not list(path.parent.glob(".plugins-*"))  # atomic write leaves no temp file
     path.write_text("this is [not toml")
@@ -362,6 +420,7 @@ def test_legacy_import_paths_still_resolve() -> None:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         from frontier_connector_vtk.connector import VtkConnector
+
         legacy = importlib.import_module("frontier_connectors.connectors.vtk").VtkConnector
         vendors = importlib.import_module("frontier_connectors.connectors.vendors")
 
@@ -495,8 +554,6 @@ def test_install_and_uninstall_exporter_with_version_stamp(site: Path, tmp_path:
         plugins.exporter_dir("nope")
 
 
-
-
 # -- installer ----------------------------------------------------------------------------------
 
 
@@ -563,16 +620,14 @@ def test_search_and_install_command_from_a_wheel_directory(
 # -- CLI (the JSON documents the Rust crate parses) ---------------------------------------------
 
 
-
-
-
-
 def test_wheel_index_matches_the_catalog_when_wheels_were_built() -> None:
     index = REPO / "dist" / "wheels" / "connectors" / installer.INDEX_FILE
     if not index.is_file():
         pytest.skip("wheels not built (run packages/frontier-connectors/tools/build_wheels.py)")
     built = {p["id"]: p for p in json.loads(index.read_text())["plugins"]}
-    assert set(built) == {e["id"] for e in discovery.catalog()}
+    assert set(built) == {
+        e["id"] for e in discovery.catalog() if e.get("bundle", "connectors") == "connectors"
+    }
     for pid, row in built.items():
         assert (index.parent / row["wheel"]).is_file(), pid
 
@@ -654,7 +709,14 @@ def test_marketplace_catalog_describes_every_plugin() -> None:
     for p in doc["plugins"]:
         assert p["name"] and p["description"] and p["version"], p["id"]
         assert p["official"] and p["author"]["company"] == "DimensionLab s.r.o.", p["id"]
-        assert p["category"] in ("solver", "file-format", "cloud-service", "exporter", "importer")
+        assert p["category"] in (
+            "solver",
+            "file-format",
+            "cloud-service",
+            "exporter",
+            "importer",
+            "other",
+        )
         assert p["readme"].startswith("# "), p["id"]
         # optional: present only when the manifest names a repository, never empty
         assert p.get("repository", "https://").startswith(("https://", "http://")), p["id"]

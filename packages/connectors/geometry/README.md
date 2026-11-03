@@ -2,6 +2,22 @@
 
 Reads STL, OBJ, PLY and OFF surfaces. STEP, IGES and BREP need an optional tessellator (cadquery-ocp, or gmsh).
 
+## Reference-mesh roof deformation
+
+`frontier_connector_geometry.deform.deform_hinged_roof` changes a linear rear-roof
+drop while keeping X/Y coordinates, the floor, the hinge and face connectivity fixed.
+It takes arrays and explicit profile dimensions in one consistent unit system; it
+does not depend on Frontier services, model checkpoints or dataset identifiers.
+The result includes new points, minimum triangle-area ratio, minimum normal cosine
+and maximum displacement. Input arrays are unchanged. Nonfinite inputs, invalid
+indices, invalid roof dimensions, collapsed source faces and unacceptable triangle
+deformation raise `ValueError`.
+
+The caller must establish that its geometry follows the declared roof profile and
+recheck validity after changing output precision. Local triangle checks do not prove
+absence of global self-intersections. Field values are not transferred. Model input
+compatibility and solver verification remain separate requirements.
+
 ## Install
 
 ```bash
