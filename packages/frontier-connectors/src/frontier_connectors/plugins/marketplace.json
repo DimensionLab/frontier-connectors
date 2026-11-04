@@ -32,7 +32,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "Unidata (open format)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -125,7 +125,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "Kitware / LLNL / ORNL (open source)",
       "maturity": "verified-synthetic",
       "formats": [
@@ -227,7 +227,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "CGNS Steering Committee (open standard)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -291,7 +291,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "EDF (open source, GPL solver; open output formats)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -352,7 +352,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "Ansys/CEI (openly documented format)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -415,7 +415,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "Kitware (open source)",
       "maturity": "exporter+reader",
       "formats": [],
@@ -471,7 +471,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "open formats",
       "maturity": "verified-public-sample",
       "formats": [
@@ -527,7 +527,7 @@
       "importers": [],
       "exporter": null,
       "auth": [],
-      "readme": "# frontier-connector-geometry\n\nReads STL, OBJ, PLY and OFF surfaces. STEP, IGES and BREP need an optional tessellator (cadquery-ocp, or gmsh).\n\n## Install\n\n```bash\npython -m frontier_connectors plugins install geometry\npython -m frontier_connectors plugins info geometry\n```\n\n## Status\n\n`verified-public-sample`. STL, OBJ, PLY and OFF are read with built-in parsers. STEP, IGES and BREP need cadquery-ocp, or gmsh on request. OBJ materials and textures, PLY tristrips and binary STL colour attributes are ignored.\n\n## Getting the data out\n\nAny CAD or meshing tool exports STL / OBJ / PLY. For STEP / IGES / BREP install cadquery-ocp (pip install cadquery-ocp) and tune options tessellation={'linear_deflection': ..., 'angular_deflection': ...}. Put a design sweep in one directory to convert it as one dataset.\n\n## Requirements and licence\n\nLicence: Apache-2.0.\n\n| Optional package | Licence          | Used to                                                 | Note                                        |\n| ---------------- | ---------------- | ------------------------------------------------------- | ------------------------------------------- |\n| `cadquery-ocp`   | Apache-2.0       | tessellate STEP / IGES / BREP                           | wraps OpenCascade (LGPL-2.1 with exception) |\n| `gmsh`           | GPL-2.0-or-later | tessellate CAD with gmsh (only with tessellator='gmsh') | GPL: never imported unless requested        |\n",
+      "readme": "# frontier-connector-geometry\n\nReads STL, OBJ, PLY and OFF surfaces. STEP, IGES and BREP need an optional tessellator (cadquery-ocp, or gmsh).\n\n## Reference-mesh roof deformation\n\n`frontier_connector_geometry.deform.deform_hinged_roof` changes a linear rear-roof\ndrop while keeping X/Y coordinates, the floor, the hinge and face connectivity fixed.\nIt takes arrays and explicit profile dimensions in one consistent unit system; it\ndoes not depend on Frontier services, model checkpoints or dataset identifiers.\nThe result includes new points, minimum triangle-area ratio, minimum normal cosine\nand maximum displacement. Input arrays are unchanged. Nonfinite inputs, invalid\nindices, invalid roof dimensions, collapsed source faces and unacceptable triangle\ndeformation raise `ValueError`.\n\nThe caller must establish that its geometry follows the declared roof profile and\nrecheck validity after changing output precision. Local triangle checks do not prove\nabsence of global self-intersections. Field values are not transferred. Model input\ncompatibility and solver verification remain separate requirements.\n\n## Install\n\n```bash\npython -m frontier_connectors plugins install geometry\npython -m frontier_connectors plugins info geometry\n```\n\n## Status\n\n`verified-public-sample`. STL, OBJ, PLY and OFF are read with built-in parsers. STEP, IGES and BREP need cadquery-ocp, or gmsh on request. OBJ materials and textures, PLY tristrips and binary STL colour attributes are ignored.\n\n## Getting the data out\n\nAny CAD or meshing tool exports STL / OBJ / PLY. For STEP / IGES / BREP install cadquery-ocp (pip install cadquery-ocp) and tune options tessellation={'linear_deflection': ..., 'angular_deflection': ...}. Put a design sweep in one directory to convert it as one dataset.\n\n## Requirements and licence\n\nLicence: Apache-2.0.\n\n| Optional package | Licence          | Used to                                                 | Note                                        |\n| ---------------- | ---------------- | ------------------------------------------------------- | ------------------------------------------- |\n| `cadquery-ocp`   | Apache-2.0       | tessellate STEP / IGES / BREP                           | wraps OpenCascade (LGPL-2.1 with exception) |\n| `gmsh`           | GPL-2.0-or-later | tessellate CAD with gmsh (only with tessellator='gmsh') | GPL: never imported unless requested        |\n",
       "changelog": ""
     },
     {
@@ -560,7 +560,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-27",
+      "updated": "2026-11-02",
       "vendor": "Khronos (open format); Ansys Viewer export",
       "maturity": "verified-synthetic",
       "formats": [
@@ -621,7 +621,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "Sandia National Laboratories (open format)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -735,7 +735,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "Argonne National Laboratory (open source)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -794,7 +794,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "OpenFOAM Foundation / OpenCFD (ESI) / foam-extend (open format)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -856,7 +856,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "University of Geneva / FlowKit (open source, AGPL solver; open output format)",
       "maturity": "verified-public-sample",
       "formats": [
@@ -914,7 +914,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "PyFR (open source, Imperial College London / Texas A&M)",
       "maturity": "verified-synthetic",
       "formats": [
@@ -976,7 +976,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "open formats",
       "maturity": "verified-public-sample",
       "formats": [
@@ -1054,7 +1054,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-10-25",
+      "updated": "2026-11-02",
       "vendor": "Kitware (open format)",
       "maturity": "verified-public-sample",
       "formats": [

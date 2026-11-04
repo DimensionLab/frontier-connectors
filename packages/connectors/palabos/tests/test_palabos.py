@@ -6,6 +6,7 @@ The layout test on generated files is in ``test_vendors.py``.
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -44,7 +45,7 @@ def _output_dir(root: Path, base: str, files: dict[str, str]) -> Path:
     """The downloaded files side by side, as Palabos left them in its output directory."""
     root.mkdir(parents=True)
     for name, sha in files.items():
-        (root / name).symlink_to(fetch_sample(base + name, name, sha256=sha))
+        shutil.copyfile(fetch_sample(base + name, name, sha256=sha), root / name)
     return root
 
 
