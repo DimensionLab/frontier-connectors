@@ -124,6 +124,7 @@ KINDS: tuple[str, ...] = (
     "host",
     "model",
     "profiler",
+    "dashboard",
 )
 
 #: entry-point groups

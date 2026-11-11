@@ -64,6 +64,7 @@ pub enum PluginKind {
     Host,
     Model,
     Profiler,
+    Dashboard,
     #[serde(rename = "data-adapter")]
     DataAdapter,
 }

@@ -72,6 +72,8 @@ def test_optional_extensions_are_discoverable_without_joining_connector_bundle()
     assert rows["frontier-optimize-geometry"]["dist"] == "frontier-optimize-geometry"
     assert rows["frontier-optimize-geometry"]["version"] == "0.1.0"
     assert rows["frontier-optimize-geometry"]["plugins"] == ["geometry"]
+    assert rows["dashboards"]["dist"] == "frontier-dashboards"
+    assert rows["dashboards"]["kind"] == "dashboard"
     assert "prep" not in rows, "SDK entry points alone must not opt packages into distribution"
     assert "frontier-optimize-geometry" not in {
         manifest["id"] for _, _, manifest in module.load_manifests()

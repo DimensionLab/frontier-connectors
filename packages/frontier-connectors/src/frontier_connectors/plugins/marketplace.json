@@ -856,7 +856,7 @@
       "icon": "",
       "homepage": "https://dimensionlab.org",
       "license": "Apache-2.0",
-      "updated": "2026-11-02",
+      "updated": "2026-11-03",
       "vendor": "University of Geneva / FlowKit (open source, AGPL solver; open output format)",
       "maturity": "verified-public-sample",
       "formats": [
