@@ -201,7 +201,7 @@ def find_cases(
             parts = parts[:-1]
         return re.sub(r"[^A-Za-z0-9._=+-]+", "_", "__".join(parts)).strip("_") or "case"
 
-    found = [Case(label(p), p) for p in paths]
+    found = [Case(name, p) for name, p in zip(_short_names(root, paths, label), paths, strict=True)]
     names = [c.name for c in found]
     if len(set(names)) != len(names):
         raise ConnectorError(
@@ -232,6 +232,29 @@ def find_cases(
                 case.parameters = values
             origin = "names"
     return found, origin
+
+
+def _short_names(root: Path, paths: list[Path], label) -> list[str]:
+    """Case names: the folders that tell the matches apart, without what they all share.
+
+    A solver writes its export deep inside each case (`dp007/postProcessing/wall/483/
+    wall.vtk`, and the time folder differs from case to case), so the name is the shortest
+    leading part of the path that is different for every match, after the folders every
+    match has in front. Falls back to the whole relative path."""
+    full = [label(p) for p in paths]
+    if len(paths) < 2:
+        return full
+    parts = [p.relative_to(root).parts for p in paths]
+    lead = 0
+    while all(len(q) > lead + 1 for q in parts) and len({q[lead] for q in parts}) == 1:
+        lead += 1
+    depth = min(len(q) for q in parts) - lead
+    for d in range(1, depth):
+        heads = [q[lead : lead + d] for q in parts]
+        if len(set(heads)) == len(heads):
+            return [label(root.joinpath(*h)) if (root.joinpath(*h)).is_dir() else full[i]
+                    for i, h in enumerate(heads)]  # fmt: skip
+    return full
 
 
 def assign_splits(names: list[str], seed: int = 0) -> dict[str, list[str]]:

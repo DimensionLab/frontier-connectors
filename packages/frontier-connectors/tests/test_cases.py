@@ -128,3 +128,23 @@ def test_a_glob_of_case_directories_reads_the_one_result_in_each(tmp_path: Path)
     assert [c.name for c in by_dir] == [c.name for c in by_file]
     assert all(c.path.name == "result.vtu" for c in by_dir)
     assert len(by_dir) == len(ANGLES)
+
+
+def test_exports_deep_inside_each_case_are_named_by_the_case_folder(tmp_path: Path) -> None:
+    # a solver writes its export inside every case, under a time folder that differs
+    root = tmp_path / "runs"
+    for i, time in enumerate((350, 483, 512)):
+        folder = root / f"dp{i:03d}" / "postProcessing" / "wall" / str(time)
+        folder.mkdir(parents=True)
+        write_vtk_xml(case_grid(float(i)), folder / "wall.vtu")
+    (root / "design.csv").write_text("case,inlet_velocity\ndp000,1\ndp001,2\ndp002,3\n")
+    found, origin = find_cases(root, "*/postProcessing/wall/*/wall.vtu", params="design.csv")
+    assert [c.name for c in found] == ["dp000", "dp001", "dp002"]
+    assert origin == "table:design.csv"
+    assert found[1].parameters == {"inlet_velocity": 2.0}
+    # two exports of one case are still told apart
+    extra = root / "dp000" / "postProcessing" / "wall" / "400"
+    extra.mkdir()
+    write_vtk_xml(case_grid(9.0), extra / "wall.vtu")
+    names = [c.name for c in find_cases(root, "*/postProcessing/wall/*/wall.vtu", params="none")[0]]
+    assert len(set(names)) == 4 and names[0].startswith("dp000__")
