@@ -15,6 +15,7 @@ Two writers produce the same on-disk layout:
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import time as _time
 from collections.abc import Iterable, Mapping
@@ -103,10 +104,32 @@ def frontier_data_available() -> bool:
 # -- zarr helpers ---------------------------------------------------------------------------
 
 
+#: environment variable for the Blosc zstd level of the arrays a conversion writes (0 to 9)
+COMPRESSION_LEVEL_ENV = "FRONTIER_COMPRESSION_LEVEL"
+COMPRESSION_LEVEL = 5
+
+
+def compression_level() -> int:
+    """The Blosc zstd level of the arrays this writer stores: the setting of
+    ``frontier_data`` when it is installed, else ``FRONTIER_COMPRESSION_LEVEL``, else 5."""
+    try:
+        from frontier_data.dataset import compression_level as configured
+    except ImportError:
+        text = os.environ.get(COMPRESSION_LEVEL_ENV, "").strip()
+        if not text:
+            return COMPRESSION_LEVEL
+        if not text.isdigit() or not 0 <= int(text) <= 9:
+            raise ConnectorError(
+                f"{COMPRESSION_LEVEL_ENV} must be an integer from 0 to 9, got {text!r}"
+            ) from None
+        return int(text)
+    return configured()
+
+
 def _compressors() -> list[Any]:
     from zarr.codecs import BloscCodec
 
-    return [BloscCodec(cname="zstd", clevel=5, shuffle="shuffle")]
+    return [BloscCodec(cname="zstd", clevel=compression_level(), shuffle="shuffle")]
 
 
 def _safe(name: str) -> str:

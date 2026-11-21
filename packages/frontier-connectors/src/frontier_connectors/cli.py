@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -161,7 +162,7 @@ def _cmd_describe(args: argparse.Namespace) -> int:
 
 
 def _cmd_convert(args: argparse.Namespace) -> int:
-    from frontier_connectors.convert import convert
+    from frontier_connectors.convert import COMPRESSION_LEVEL_ENV, convert
 
     run: Any = convert
     extra: dict[str, Any] = {}
@@ -174,26 +175,56 @@ def _cmd_convert(args: argparse.Namespace) -> int:
             "params": args.case_params,
             "split_seed": args.split_seed,
         }
-    result = run(
-        args.path,
-        args.out,
-        **extra,
-        connector=args.connector,
-        zones=_csv(args.zones),
-        fields=_csv(args.fields),
-        times=parse_time_selection(args.times),
-        options=_options(args),
-        name=args.name,
-        domain=args.domain,
-        license=args.license,
-        citation=args.citation,
-        overwrite=args.overwrite,
-        time_as_samples=args.time_as_samples,
-        steps_per_chunk=args.steps_per_chunk,
-        backend=args.backend,
-        length_unit=args.length_unit,
-        source_length=args.source_length,
-    )
+    # the layout is the option, else the setting of the process, else expanded
+    layout = args.layout or os.environ.get("FRONTIER_DATASET_LAYOUT", "").strip().lower()
+    if layout not in ("", "expanded", "compact"):
+        raise ConnectorError(
+            f"FRONTIER_DATASET_LAYOUT must be expanded or compact, got {layout!r}")
+    compact: Any = None
+    if layout == "compact":
+        try:
+            from frontier_data.layout import compact_dataset as compact
+        except ImportError as exc:
+            raise ConnectorError(
+                "--layout compact needs the frontier-data package",
+                hint="install frontier-data, or convert without --layout",
+            ) from exc
+    # The settings belong to the process: the writers and their workers read them. The
+    # dataset is written expanded and compacted once at the end.
+    wanted = {"FRONTIER_DATASET_LAYOUT": "expanded"}
+    if args.compression_level is not None:
+        wanted[COMPRESSION_LEVEL_ENV] = str(args.compression_level)
+    previous = {name: os.environ.get(name) for name in wanted}
+    os.environ.update(wanted)
+    try:
+        result = run(
+            args.path,
+            args.out,
+            **extra,
+            connector=args.connector,
+            zones=_csv(args.zones),
+            fields=_csv(args.fields),
+            times=parse_time_selection(args.times),
+            options=_options(args),
+            name=args.name,
+            domain=args.domain,
+            license=args.license,
+            citation=args.citation,
+            overwrite=args.overwrite,
+            time_as_samples=args.time_as_samples,
+            steps_per_chunk=args.steps_per_chunk,
+            backend=args.backend,
+            length_unit=args.length_unit,
+            source_length=args.source_length,
+        )
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+    if compact is not None:
+        compact(result.out, commit=False)
     lines = [f"wrote {len(result.sample_ids)} sample(s) to {result.out} in {result.seconds:.2f}s"]
     if result.cases:
         names = sorted({k for c in result.cases for k in c["parameters"]})
@@ -429,6 +460,21 @@ def build_parser() -> argparse.ArgumentParser:
         default="auto",
         choices=["auto", "frontier_data", "zarr"],
         help="Choose the dataset writer (default: auto)",
+    )
+    p.add_argument(
+        "--compression-level",
+        type=int,
+        choices=range(10),
+        metavar="0-9",
+        help="Set the Blosc zstd level of the arrays (default: FRONTIER_COMPRESSION_LEVEL, "
+        "else 5); a lower level writes faster and uses more disk",
+    )
+    p.add_argument(
+        "--layout",
+        default=None,
+        choices=["expanded", "compact"],
+        help="Store one metadata file per array (expanded, the default) or per sample store "
+        "(compact, format version 2: fewer files)",
     )
     p.set_defaults(func=_cmd_convert)
 
