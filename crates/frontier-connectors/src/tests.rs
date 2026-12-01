@@ -339,13 +339,15 @@ fn catalogue_is_consistent() {
 }
 
 /// Fake `python -m frontier_connectors`: a shell script that prints a canned document.
+///
+/// `/bin/sh` reads the script; the new file itself is never executed. A process that another
+/// test starts while the file is being written briefly inherits the open write handle, and
+/// executing the file in that time fails with `ETXTBSY` ("Text file busy").
 #[cfg(unix)]
 fn fake_bridge(dir: &Path, body: &str) -> PythonBridge {
-    use std::os::unix::fs::PermissionsExt;
     let script = dir.join("fake-connectors.sh");
-    fs::write(&script, format!("#!/bin/sh\n{body}\n")).unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
-    PythonBridge::new(script.to_string_lossy().to_string(), Vec::<String>::new())
+    fs::write(&script, format!("{body}\n")).unwrap();
+    PythonBridge::new("/bin/sh", [script.to_string_lossy().to_string()])
 }
 
 #[cfg(unix)]
