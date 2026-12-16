@@ -270,6 +270,13 @@ pub const FORMATS: &[FormatSpec] = &[
         access: Access::Direct,
     },
     FormatSpec {
+        id: "allsolve",
+        name: "Quanscient Allsolve",
+        vendor: "Quanscient",
+        extensions: &[".allsolve.json", ".allsolve.toml"],
+        access: Access::NeedsCredentials,
+    },
+    FormatSpec {
         id: "flow360",
         name: "Flexcompute Flow360",
         vendor: "Flexcompute",
@@ -901,6 +908,7 @@ fn detect_file(p: &Probe<'_>, out: &mut Vec<Detection>) {
         ("radioss", 0.8),
         ("simulink", 0.6),
         ("catalyst", 0.5),
+        ("allsolve", 0.9),
         ("flow360", 0.9),
         ("luminary", 0.9),
         ("simscale", 0.9),

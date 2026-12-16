@@ -21,6 +21,7 @@ python -m frontier_connectors convert path/to/case --to datasets/my-cases
 - `crates/frontier-connector-openfoam/`: Rust crate `frontier-connector-openfoam`
 - `crates/frontier-connector-vtk/`: Rust crate `frontier-connector-vtk`
 - `crates/frontier-connectors/`: Rust crate `frontier-connectors`
+- `packages/connectors/allsolve/`: Python package `frontier-connector-allsolve`
 - `packages/connectors/arrays/`: Python package `frontier-connector-arrays`
 - `packages/connectors/catalyst/`: Python package `frontier-connector-catalyst`
 - `packages/connectors/cgns/`: Python package `frontier-connector-cgns`

@@ -4,7 +4,7 @@ name = "frontier-connectors-workspace"
 version = "0.0.0"
 description = "uv workspace root of frontier-connectors"
 requires-python = ">=3.11,<3.14"
-dependencies = ["frontier-connector-arrays", "frontier-connector-catalyst", "frontier-connector-cgns", "frontier-connector-code-saturne", "frontier-connector-ensight", "frontier-exporter-catalyst", "frontier-connector-geometry", "frontier-connector-gltf", "frontier-connector-meshio", "frontier-connector-nek5000", "frontier-connector-openfoam", "frontier-connectors-oss", "frontier-connector-palabos", "frontier-connector-pyfr", "frontier-connector-tabular", "frontier-connector-vtk", "frontier-connectors"]
+dependencies = ["frontier-connector-allsolve", "frontier-connector-arrays", "frontier-connector-catalyst", "frontier-connector-cgns", "frontier-connector-code-saturne", "frontier-connector-ensight", "frontier-exporter-catalyst", "frontier-connector-geometry", "frontier-connector-gltf", "frontier-connector-meshio", "frontier-connector-nek5000", "frontier-connector-openfoam", "frontier-connectors-oss", "frontier-connector-palabos", "frontier-connector-pyfr", "frontier-connector-tabular", "frontier-connector-vtk", "frontier-connectors"]
 
 [dependency-groups]
 dev = ["pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.13", "pyright>=1.1.400"]
@@ -13,9 +13,10 @@ dev = ["pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.13", "pyright>=1.1.400"]
 package = false
 
 [tool.uv.workspace]
-members = ["packages/connectors/arrays/", "packages/connectors/catalyst/", "packages/connectors/cgns/", "packages/connectors/code-saturne/", "packages/connectors/ensight/", "packages/connectors/exporter-catalyst/", "packages/connectors/geometry/", "packages/connectors/gltf/", "packages/connectors/meshio/", "packages/connectors/nek5000/", "packages/connectors/openfoam/", "packages/connectors/oss/", "packages/connectors/palabos/", "packages/connectors/pyfr/", "packages/connectors/tabular/", "packages/connectors/vtk/", "packages/frontier-connectors/"]
+members = ["packages/connectors/allsolve/", "packages/connectors/arrays/", "packages/connectors/catalyst/", "packages/connectors/cgns/", "packages/connectors/code-saturne/", "packages/connectors/ensight/", "packages/connectors/exporter-catalyst/", "packages/connectors/geometry/", "packages/connectors/gltf/", "packages/connectors/meshio/", "packages/connectors/nek5000/", "packages/connectors/openfoam/", "packages/connectors/oss/", "packages/connectors/palabos/", "packages/connectors/pyfr/", "packages/connectors/tabular/", "packages/connectors/vtk/", "packages/frontier-connectors/"]
 
 [tool.uv.sources]
+frontier-connector-allsolve = { workspace = true }
 frontier-connector-arrays = { workspace = true }
 frontier-connector-catalyst = { workspace = true }
 frontier-connector-cgns = { workspace = true }
@@ -46,5 +47,5 @@ select = ["E", "F", "I", "B", "UP", "N", "W"]
 known-first-party = ["arrayroute", "arrayroute_native", "deflate_stream_native", "frontier", "frontier_connectors", "frontier_data", "frontier_hub", "frontier_lance", "frontier_native", "frontier_physicsnemo", "frontier_plugins", "frontier_prep", "isal_stream_native"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/connectors/arrays/", "packages/connectors/catalyst/", "packages/connectors/cgns/", "packages/connectors/code-saturne/", "packages/connectors/ensight/", "packages/connectors/exporter-catalyst/", "packages/connectors/geometry/", "packages/connectors/gltf/", "packages/connectors/meshio/", "packages/connectors/nek5000/", "packages/connectors/openfoam/", "packages/connectors/oss/", "packages/connectors/palabos/", "packages/connectors/pyfr/", "packages/connectors/tabular/", "packages/connectors/vtk/", "packages/frontier-connectors/"]
+testpaths = ["packages/connectors/allsolve/", "packages/connectors/arrays/", "packages/connectors/catalyst/", "packages/connectors/cgns/", "packages/connectors/code-saturne/", "packages/connectors/ensight/", "packages/connectors/exporter-catalyst/", "packages/connectors/geometry/", "packages/connectors/gltf/", "packages/connectors/meshio/", "packages/connectors/nek5000/", "packages/connectors/openfoam/", "packages/connectors/oss/", "packages/connectors/palabos/", "packages/connectors/pyfr/", "packages/connectors/tabular/", "packages/connectors/vtk/", "packages/frontier-connectors/"]
 addopts = "-q --import-mode=importlib"

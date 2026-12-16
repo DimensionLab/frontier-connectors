@@ -1,0 +1,48 @@
+schema = 1
+id = "allsolve"
+kind = "connector"
+name = "Quanscient Allsolve"
+summary = "Import multiphysics simulation fields from Quanscient Allsolve"
+version = "0.9.6"
+data_model_version = "1.1"
+vendor = "Quanscient"
+formats = ["allsolve-reference", "allsolve-download"]
+maturity = "implemented-unverified-live"
+licence = "Apache-2.0"
+description = "Browse projects and simulations and download an existing field at a selected sweep and step. Read VTKHDF partitions offline. Requires an Allsolve API key pair for cloud access."
+category = "cloud-service"
+tags = ["multiphysics", "fea", "cloud", "vtkhdf"]
+homepage = "https://dimensionlab.org"
+readme = "README.md"
+requires = ["allsolve>=0.5.4,<0.6", "h5py>=3.10"]
+plugins = ["vtk"]
+suggests = []
+
+[[auth]]
+id = "allsolve"
+title = "Quanscient Allsolve"
+kind = "api_key"
+fields = [
+  { name = "access_key", title = "Access key", secret = true },
+  { name = "secret_key", title = "Secret key", secret = true, env = ["ALLSOLVE_SECRET_KEY"] },
+  { name = "api_url", title = "Allsolve host", secret = false, required = false, env = ["ALLSOLVE_HOST"] },
+]
+env = ["ALLSOLVE_ACCESS_KEY"]
+help_url = "https://allsolve.quanscient.com/"
+scopes_hint = "read access to the projects, simulations and outputs to import"
+
+[connectors]
+allsolve = "frontier_connector_allsolve.connector:AllsolveConnector"
+
+[importers]
+allsolve = "frontier_connector_allsolve.importer:AllsolveImporter"
+
+[author]
+name = "DimensionLab"
+company = "DimensionLab s.r.o."
+email = "hello@dimensionlab.org"
+url = "https://dimensionlab.org"
+
+[api]
+connectors = ">=1,<2"
+importers = ">=1,<2"

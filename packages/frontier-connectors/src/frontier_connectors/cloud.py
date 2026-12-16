@@ -97,7 +97,7 @@ SIDECAR = "frontier_cloud.json"
 SIDECAR_SCHEMA = "frontier-cloud-download"
 LISTING = "listing.json"
 LISTING_SCHEMA = "frontier-cloud-listing"
-CLOUD_IDS = ("flow360", "luminary", "simscale", "rescale")
+CLOUD_IDS = ("allsolve", "flow360", "luminary", "simscale", "rescale")
 EXTRACT_DIR = "_extracted"
 #: service name under which :func:`secret` looks a variable up in the OS keyring
 KEYRING_SERVICE = credentials.KEYRING_SERVICE
@@ -121,6 +121,7 @@ SECRET_HEADERS = ("authorization", "x-api-key", "simcloud-api-key")
 #: configured value on this list; anything else needs an explicit argument of the caller
 #: (``options["api_url"]`` / ``--option api_url=``). A reference file never sets it.
 ALLOWED_API_HOSTS: dict[str, tuple[str, ...]] = {
+    "allsolve": ("allsolve.quanscient.com",),
     "flow360": ("flow360-api.simulation.cloud",),
     "luminary": ("apis.luminarycloud.com",),
     "simscale": ("api.simscale.com",),

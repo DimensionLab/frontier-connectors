@@ -4,6 +4,114 @@
   "data_model_version": "1.1",
   "plugins": [
     {
+      "id": "allsolve",
+      "kind": "connector",
+      "dist": "frontier-connector-allsolve",
+      "module": "frontier_connector_allsolve",
+      "folder": "allsolve",
+      "name": "Quanscient Allsolve",
+      "description": "Browse projects and simulations and download an existing field at a selected sweep and step. Read VTKHDF partitions offline. Requires an Allsolve API key pair for cloud access.",
+      "summary": "Import multiphysics simulation fields from Quanscient Allsolve",
+      "version": "0.9.6",
+      "data_model_version": "1.1",
+      "author": {
+        "name": "DimensionLab",
+        "company": "DimensionLab s.r.o.",
+        "email": "hello@dimensionlab.org",
+        "url": "https://dimensionlab.org"
+      },
+      "official": true,
+      "category": "cloud-service",
+      "tags": [
+        "multiphysics",
+        "fea",
+        "cloud",
+        "vtkhdf"
+      ],
+      "keywords": [],
+      "icon": "",
+      "homepage": "https://dimensionlab.org",
+      "license": "Apache-2.0",
+      "updated": "",
+      "vendor": "Quanscient",
+      "maturity": "implemented-unverified-live",
+      "formats": [
+        "allsolve-reference",
+        "allsolve-download"
+      ],
+      "extensions": [
+        ".allsolve.json",
+        ".allsolve.toml"
+      ],
+      "kinds": [
+        "surface",
+        "mesh"
+      ],
+      "temporal": [
+        "steady",
+        "transient"
+      ],
+      "requires": [
+        "allsolve>=0.5.4,<0.6",
+        "h5py>=3.10"
+      ],
+      "plugins": [
+        "vtk"
+      ],
+      "suggests": [],
+      "optional": [],
+      "connectors": [
+        "allsolve"
+      ],
+      "importers": [
+        "allsolve"
+      ],
+      "exporter": null,
+      "auth": [
+        {
+          "id": "allsolve",
+          "title": "Quanscient Allsolve",
+          "kind": "api_key",
+          "fields": [
+            {
+              "name": "access_key",
+              "title": "Access key",
+              "secret": true,
+              "required": true,
+              "env": [
+                "ALLSOLVE_ACCESS_KEY"
+              ]
+            },
+            {
+              "name": "secret_key",
+              "title": "Secret key",
+              "secret": true,
+              "required": true,
+              "env": [
+                "ALLSOLVE_SECRET_KEY"
+              ]
+            },
+            {
+              "name": "api_url",
+              "title": "Allsolve host",
+              "secret": false,
+              "required": false,
+              "env": [
+                "ALLSOLVE_HOST"
+              ]
+            }
+          ],
+          "env": [
+            "ALLSOLVE_ACCESS_KEY"
+          ],
+          "help_url": "https://allsolve.quanscient.com/",
+          "scopes_hint": "read access to the projects, simulations and outputs to import"
+        }
+      ],
+      "readme": "# Quanscient Allsolve for Frontier\n\nImport one saved spatial field from a Quanscient Allsolve simulation. You can choose a\nparameter sweep and a time step, then inspect the resulting mesh and field in Frontier.\nThe connector reads existing results. It never submits jobs or changes projects.\n\n## Set up the connector\n\nFrom a Frontier checkout, run `uv sync --package frontier-connector-allsolve --inexact`\nand activate the workspace environment. The plugin uses the\n[Allsolve Python SDK](https://github.com/Quanscient-Public/allsolve-sdk-python)\nand Frontier's VTK connector. It ships separately from the open-tool bundle.\n\nIn Allsolve, go to **Settings → API keys**. Organization admins can use\n**Settings → Organization → API keys**. Create a key with read access to the project.\nOn the machine that runs imports, save both parts under **Settings → Credentials →\nQuanscient Allsolve** or run `frontier auth login allsolve`. For automation, supply\n`ALLSOLVE_ACCESS_KEY` and `ALLSOLVE_SECRET_KEY` through your secret manager.\nKeep keys out of reference files and command arguments. The plugin disables automatic\nloading of local .env files.\n\nThe default service is `https://allsolve.quanscient.com`. For a private installation,\npass `--option api_url=https://your-trusted-host` explicitly to each command. Confirm\nthat your keys belong to that installation first.\n\n## Find a field\n\nRun the following commands in order, replacing PROJECT and SIMULATION with the IDs\nreturned by the preceding command. The first command includes projects created in the web interface and the SDK.\nUse `--option page=2` to see the next page. If you already know the IDs, go straight to the outputs.\n\n```sh\npython -m frontier_connector_allsolve list projects\npython -m frontier_connector_allsolve list simulations --option project=PROJECT\npython -m frontier_connector_allsolve list outputs --option project=PROJECT --option simulation=SIMULATION\n```\n\nChoose a **field** output, such as Temperature. A scalar value output does not contain\na mesh. Preview the import without signing in or contacting the service.\n\n```sh\npython -m frontier_connectors import allsolve PROJECT/SIMULATION --option field=Temperature --dry-run\n```\n\nFor a static result, omit the step. For a transient result, use `--option step=-1`\nfor the last stored step. Sweep and step indices start at zero.\n\n```sh\npython -m frontier_connectors import allsolve PROJECT/SIMULATION --option field=Temperature --option sweep=0 --option step=-1 --out datasets/temperature\n```\n\nFor a reusable selection, save this as `temperature.allsolve.json` and pass the file\ninstead of PROJECT/SIMULATION and the selection options. TOML is also supported.\n\n```json\n{\"provider\":\"allsolve\",\"project_id\":\"PROJECT\",\"simulation_id\":\"SIMULATION\",\"field\":\"Temperature\",\"sweep\":0,\"step\":-1}\n```\n\nThe download directory contains `frontier_cloud.json` and one VTKHDF file per partition.\nKeep them together to reopen the download offline. The sidecar records the project,\nsimulation, job and requested selection. Parallel partitions remain separate zones.\nAfter rerunning a simulation in Allsolve, repeat the import to fetch its new outputs.\n\n## Validation and licence\n\nTested with generated VTKHDF meshes and simulated SDK calls. Live service validation\nis pending. The connector is licensed under Apache-2.0. Cloud access requires a\nQuanscient account.\n",
+      "changelog": ""
+    },
+    {
       "id": "arrays",
       "kind": "connector",
       "dist": "frontier-connector-arrays",
@@ -1111,6 +1219,33 @@
     }
   ],
   "connectors": [
+    {
+      "id": "allsolve",
+      "name": "Quanscient Allsolve",
+      "vendor": "Quanscient",
+      "formats": [
+        "allsolve-reference",
+        "allsolve-download"
+      ],
+      "extensions": [
+        ".allsolve.json",
+        ".allsolve.toml"
+      ],
+      "license": "Apache-2.0",
+      "maturity": "implemented-unverified-live",
+      "temporal": [
+        "steady",
+        "transient"
+      ],
+      "kinds": [
+        "surface",
+        "mesh"
+      ],
+      "requires": [],
+      "plugin": "allsolve",
+      "export_help": "Use python -m frontier_connectors import allsolve <project>/<simulation> --option field=NAME [--option sweep=0] [--option step=-1] --out ds",
+      "note": "Experimental. Reads existing VTKHDF field outputs. Live validation pending."
+    },
     {
       "id": "catalyst",
       "name": "ParaView Catalyst 2 / in-situ streams (Conduit Blueprint spool, relay, ADIOS2)",

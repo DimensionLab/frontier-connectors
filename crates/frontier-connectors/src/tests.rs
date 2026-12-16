@@ -150,6 +150,11 @@ fn detects_files_by_magic_and_extension() {
         ("beam.rst", vec![0u8; 64], "ansys-rst"),
         ("pump.res", vec![0u8; 64], "cfx"),
         (
+            "field.allsolve.json",
+            br#"{"provider":"allsolve"}"#.to_vec(),
+            "allsolve",
+        ),
+        (
             "case.flow360.json",
             b"{\"provider\": \"flow360\"}".to_vec(),
             "flow360",

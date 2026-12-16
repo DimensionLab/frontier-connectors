@@ -3,6 +3,84 @@
   "generated_by": "tools/sync_plugins.py",
   "plugins": [
     {
+      "id": "allsolve",
+      "dist": "frontier-connector-allsolve",
+      "kind": "connector",
+      "name": "Quanscient Allsolve",
+      "summary": "Import multiphysics simulation fields from Quanscient Allsolve",
+      "version": "0.9.6",
+      "api": {
+        "connectors": ">=1,<2",
+        "importers": ">=1,<2"
+      },
+      "data_model_version": "1.1",
+      "vendor": "Quanscient",
+      "formats": [
+        "allsolve-reference",
+        "allsolve-download"
+      ],
+      "maturity": "implemented-unverified-live",
+      "licence": "Apache-2.0",
+      "requires": [
+        "allsolve>=0.5.4,<0.6",
+        "h5py>=3.10"
+      ],
+      "plugins": [
+        "vtk"
+      ],
+      "suggests": [],
+      "optional": [],
+      "connectors": [
+        "allsolve"
+      ],
+      "importers": [
+        "allsolve"
+      ],
+      "exporters": [],
+      "auth": [
+        {
+          "id": "allsolve",
+          "title": "Quanscient Allsolve",
+          "kind": "api_key",
+          "fields": [
+            {
+              "name": "access_key",
+              "title": "Access key",
+              "secret": true,
+              "required": true,
+              "env": [
+                "ALLSOLVE_ACCESS_KEY"
+              ]
+            },
+            {
+              "name": "secret_key",
+              "title": "Secret key",
+              "secret": true,
+              "required": true,
+              "env": [
+                "ALLSOLVE_SECRET_KEY"
+              ]
+            },
+            {
+              "name": "api_url",
+              "title": "Allsolve host",
+              "secret": false,
+              "required": false,
+              "env": [
+                "ALLSOLVE_HOST"
+              ]
+            }
+          ],
+          "env": [
+            "ALLSOLVE_ACCESS_KEY"
+          ],
+          "help_url": "https://allsolve.quanscient.com/",
+          "scopes_hint": "read access to the projects, simulations and outputs to import"
+        }
+      ],
+      "bundle": "connectors"
+    },
+    {
       "id": "arrays",
       "dist": "frontier-connector-arrays",
       "kind": "connector",
