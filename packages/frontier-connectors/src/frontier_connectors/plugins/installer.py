@@ -5,7 +5,11 @@ Three sources, all through the same installer so dependency resolution stays sta
 
 * an index (PyPI by default, ``--index-url`` for a private one),
 * a directory of wheels (``--find-links DIR``, add ``--no-index`` on an air-gapped machine),
-* a path, wheel file, or ``git+https://...`` URL of a third-party plugin.
+* a path, wheel file, or ``git+https://...`` URL of a third-party plugin. A repository link
+  as a browser shows it (``https://github.com/<owner>/<repo>[@ref][#subdirectory=dir]``) is
+  installed as ``git+https://``; links over other schemes or carrying credentials are refused.
+  The commit that was installed is reported (``provenance``) and stays in the distribution's
+  ``direct_url.json`` (PEP 610).
 
 A plugin id (``fluent``, ``exporter-matlab``) is translated to its distribution name through the
 catalog shipped with the framework and the ``plugins-index.json`` of a wheel directory.
@@ -31,6 +35,7 @@ import importlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +70,172 @@ _URL_PREFIXES = ("git+", "http://", "https://", "file://", "hg+", "svn+", "bzr+"
 #: wheels shipped inside the product; consulted automatically when the directory exists and
 #: the source that ``policy.plugin_sources`` calls ``bundled``
 BUNDLED_WHEEL_DIR = Path(sys.prefix) / "share" / "frontier" / "plugins"
+
+
+_GIT_SEGMENT = re.compile(r"^[A-Za-z0-9._-]+$")
+_GIT_REF = re.compile(r"^[A-Za-z0-9._/+-]+$")
+_COMMIT = re.compile(r"^[0-9a-fA-F]{7,40}$")
+_ARCHIVE_SUFFIXES = (".whl", ".zip", ".tar.gz", ".tgz", ".tar.bz2")
+#: what git prints when a repository does not exist or cannot be read without credentials
+_MISSING_REPO = (
+    "repository not found",
+    "not found",
+    "could not read username",
+    "authentication failed",
+    "terminal prompts disabled",
+)
+
+
+def git_requirement(spec: str) -> dict[str, str] | None:
+    """``{"requirement", "repository", "host", "ref", "subdirectory"}`` when ``spec`` is a git
+    repository link (``https://host/owner/repo[@ref][#subdirectory=dir]`` or ``git+https://``),
+    ``None`` when it is something else (an id, a package, a path, an archive URL).
+
+    Raises :class:`ConnectorError` for a repository link that is not acceptable: another
+    scheme than https, a user name or token in the link, a port, a query, or a path that
+    escapes the repository."""
+    text = spec.strip()
+    vcs = text.startswith("git+")
+    bare = text.removeprefix("git+")
+    if text.startswith("git@") or (vcs and not bare.startswith("https://")):
+        raise ConnectorError(
+            f"{text} is not an https:// repository link",
+            hint="use the https:// address of the repository, for example "
+            "https://github.com/<owner>/<repo>",
+        )
+    if not bare.startswith("https://"):
+        return None
+    rest = bare.removeprefix("https://")
+    rest, _, fragment = rest.partition("#")
+    authority, _, path = rest.partition("/")
+    if not vcs and (path.endswith(_ARCHIVE_SUFFIXES) or not path):
+        return None  # a wheel or archive URL: not a repository
+    if "@" in authority:
+        raise ConnectorError(
+            "the repository link carries a user name or token",
+            hint="remove it from the link; private repositories need git credentials "
+            "configured for the runtime, never a token in the link",
+        )
+    if ":" in authority or "?" in rest:
+        raise ConnectorError(f"{text} names a port or a query; use the plain repository link")
+    path, _, ref = path.partition("@")
+    path = path.strip("/").removesuffix(".git")
+    segments = path.split("/")
+    host = authority.lower()
+    if (
+        len(segments) < 2
+        or not all(_GIT_SEGMENT.match(x) and x not in (".", "..") for x in segments)
+        or (host == "github.com" and len(segments) != 2)
+    ):
+        if not vcs:
+            return None  # some other https URL; the installer decides what it is
+        raise ConnectorError(f"{text} does not name a repository (https://{host}/<owner>/<repo>)")
+    if ref and (not _GIT_REF.match(ref) or ".." in ref or ref.startswith(("-", "/", "."))):
+        raise ConnectorError(f"{ref!r} is not a branch, tag or commit")
+    subdirectory = ""
+    if fragment:
+        if not fragment.startswith("subdirectory="):
+            raise ConnectorError("the only option after # is subdirectory=<folder>")
+        subdirectory = fragment.removeprefix("subdirectory=").strip("/")
+        parts = subdirectory.split("/")
+        if not all(_GIT_SEGMENT.match(x) and x not in (".", "..") for x in parts):
+            raise ConnectorError(f"subdirectory {subdirectory!r} must stay inside the repository")
+    repository = f"https://{host}/{path}"
+    requirement = f"git+{repository}.git" + (f"@{ref}" if ref else "")
+    if subdirectory:
+        requirement += f"#subdirectory={subdirectory}"
+    return {
+        "requirement": requirement,
+        "repository": repository,
+        "host": host,
+        "ref": ref,
+        "subdirectory": subdirectory,
+    }
+
+
+#: never let git ask for a password on a server: fail with a message instead
+GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "echo", "GCM_INTERACTIVE": "never"}
+
+
+def resolve_git(source: dict[str, str]) -> dict[str, str]:
+    """Check that the repository (and ref) exists before the installer starts, and say what
+    it points at: ``{"repository", "ref", "commit"}`` (``commit`` is empty for a commit id,
+    which ``git ls-remote`` cannot list). Raises :class:`ConnectorError` with an actionable
+    message when git is missing, the repository does not exist or is private, or the ref is
+    unknown."""
+    git = shutil.which("git")
+    if git is None:
+        raise ConnectorError(
+            "installing from a repository link needs git, which is not on PATH",
+            hint="install git on the machine that runs the extension installer",
+        )
+    repo = source["repository"]
+    ref = source["ref"]
+    if ref and _COMMIT.match(ref):
+        return {"repository": repo, "ref": ref, "commit": ref.lower()}
+    try:
+        proc = subprocess.run(  # noqa: S603 - fixed argv, checked https URL
+            [git, "ls-remote", "--", repo + ".git", *([ref] if ref else ["HEAD"])],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            env={**os.environ, **GIT_ENV},
+            check=False,
+        )
+    except subprocess.TimeoutExpired as e:
+        raise ConnectorError(f"{repo} did not answer within 60 s", hint="check the network") from e
+    if proc.returncode != 0:
+        text = (proc.stderr or proc.stdout).strip()
+        if any(m in text.lower() for m in _MISSING_REPO):
+            raise ConnectorError(
+                f"{repo} was not found: the repository does not exist, is not published yet, "
+                "or is private",
+                hint="check the link in a browser; a private repository needs git credentials "
+                "configured for the runtime",
+            )
+        raise ConnectorError(f"cannot read {repo}: {text[-500:]}")
+    lines = [line.split("	") for line in proc.stdout.splitlines() if "	" in line]
+    if not lines:
+        raise ConnectorError(
+            f"{repo} has no branch or tag {ref!r}" if ref else f"{repo} is empty",
+            hint="name an existing branch, tag or commit after @",
+        )
+    # an annotated tag lists the tag object and the commit (`^{}`): the commit is what is built
+    peeled = [c for c, name in lines if name.endswith("^{}")]
+    return {"repository": repo, "ref": ref or "HEAD", "commit": (peeled or [lines[0][0]])[0]}
+
+
+def vcs_provenance(repository: str) -> list[dict[str, Any]]:
+    """The installed distributions whose ``direct_url.json`` (PEP 610) names ``repository``:
+    distribution, version, the requested revision and the commit that was built."""
+    from importlib import metadata as importlib_metadata
+
+    want = repository.rstrip("/").removesuffix(".git").lower()
+    out: list[dict[str, Any]] = []
+    for dist in importlib_metadata.distributions():
+        try:
+            text = dist.read_text("direct_url.json")
+            if not text:
+                continue
+            doc = json.loads(text)
+        except (OSError, ValueError):
+            continue
+        vcs = doc.get("vcs_info") or {}
+        url = str(doc.get("url", "")).removeprefix("git+").rstrip("/").removesuffix(".git")
+        if not vcs or url.lower() != want:
+            continue
+        out.append(
+            {
+                "dist": discovery.norm_dist(dist.metadata["Name"] or ""),
+                "version": dist.version,
+                "url": doc.get("url", ""),
+                "vcs": vcs.get("vcs", "git"),
+                "requested_revision": vcs.get("requested_revision", ""),
+                "commit": vcs.get("commit_id", ""),
+                "subdirectory": doc.get("subdirectory", ""),
+            }
+        )
+    return out
 
 
 def _sha256(path: Path) -> str:
@@ -167,6 +338,30 @@ def _is_uv(cmd: Sequence[str]) -> bool:
 
 def _python_args(cmd: Sequence[str]) -> list[str]:
     return ["--python", sys.executable] if _is_uv(cmd) else []
+
+
+def _upgrade_args(cmd: Sequence[str], requirements: Sequence[str], *, git: bool) -> list[str]:
+    """Upgrade what was asked for and nothing else.
+
+    The runtime's own packages (``frontier-plugins`` above all) must stay the runtime's
+    copy: an extension that depends on them takes the installed version. pip upgrades
+    dependencies only when needed, said explicitly so a ``PIP_UPGRADE_STRATEGY`` in the
+    environment cannot change it. ``uv pip install --upgrade`` would upgrade every
+    package, so uv upgrades the named requirements only, and fetches repositories again.
+    """
+    if not _is_uv(cmd):
+        return ["--upgrade", "--upgrade-strategy", "only-if-needed"]
+    from packaging.requirements import InvalidRequirement, Requirement
+
+    args: list[str] = []
+    for req in requirements:
+        try:
+            args += ["--upgrade-package", Requirement(req).name]
+        except InvalidRequirement:
+            continue  # a link or a path: uv takes it as given
+    if git:
+        args.append("--refresh")
+    return args
 
 
 def wheel_manifest(wheel: Path) -> dict[str, Any] | None:
@@ -295,12 +490,21 @@ def search(
 
 def _requirement(spec: str, rows: dict[str, dict[str, Any]]) -> tuple[str, str | None]:
     """(what to hand to the installer, plugin id when known)."""
+    git = git_requirement(spec)
+    if git is not None:
+        return git["requirement"], None
     if spec.startswith(_URL_PREFIXES) or Path(spec).expanduser().exists():
         p = Path(spec).expanduser()
         return (str(p.resolve()) if p.exists() else spec), None
     bare = spec.split("=")[0].split("<")[0].split(">")[0].split("[")[0].strip()
     if bare in rows:
-        return rows[bare]["dist"] + spec[len(bare) :], bare
+        row = rows[bare]
+        source = str(row.get("source", ""))
+        if row.get("channel") == "community" and source:
+            # a community extension installs from where its author publishes it
+            git = git_requirement(source)
+            return (git["requirement"] if git else source), bare
+        return row["dist"] + spec[len(bare) :], bare
     rec = discovery.find(bare)
     if rec is not None:
         return rec.dist + spec[len(bare) :], rec.id
@@ -315,7 +519,9 @@ OFFLINE_INSTALLER_ENV = {
 }
 
 
-def _run(cmd: list[str], dry_run: bool, *, no_network: bool = False) -> dict[str, Any]:
+def _run(
+    cmd: list[str], dry_run: bool, *, no_network: bool = False, git: bool = False
+) -> dict[str, Any]:
     if dry_run:
         return {"command": cmd, "returncode": None, "output": "", "dry_run": True}
     # One pipe for both streams, read line by line: with FRONTIER_PLUGIN_STREAM=1 (the
@@ -325,7 +531,13 @@ def _run(cmd: list[str], dry_run: bool, *, no_network: bool = False) -> dict[str
     if stream:
         print("$ " + " ".join(cmd), file=sys.stderr, flush=True)
     lines: list[str] = []
-    env = {**os.environ, **OFFLINE_INSTALLER_ENV} if no_network else None
+    env = None
+    if no_network or git:
+        env = {
+            **os.environ,
+            **(OFFLINE_INSTALLER_ENV if no_network else {}),
+            **(GIT_ENV if git else {}),
+        }
     with subprocess.Popen(  # noqa: S603
         cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env
     ) as proc:
@@ -479,9 +691,16 @@ def install(
     rows = available(links, catalog)
     requirements: list[str] = []
     ids: list[str] = []
+    repositories: list[dict[str, str]] = []
     for spec in specs:
         req, pid = _requirement(spec, rows)
-        if pid is None and (spec.startswith(_URL_PREFIXES) or Path(spec).expanduser().exists()):
+        git = git_requirement(req)
+        if git is not None:
+            sources.allow(req, explicit=True)
+            if not dry_run:
+                git |= resolve_git(git)
+            repositories.append(git)
+        elif pid is None and (spec.startswith(_URL_PREFIXES) or Path(spec).expanduser().exists()):
             sources.allow(req, explicit=True)
         elif no_index and not links and not extra_index_url:
             sources.nothing_left()
@@ -504,26 +723,36 @@ def install(
     if extra_index_url:
         cmd += ["--extra-index-url", extra_index_url]
     if upgrade:
-        cmd.append("--upgrade")
+        cmd += _upgrade_args(base, requirements, git=bool(repositories))
     if editable:
         if len(requirements) != 1:
             raise ConnectorError("--editable takes exactly one path")
         cmd.append("-e")
     cmd += requirements
-    result = _run(cmd, dry_run, no_network=is_offline)
+    result = _run(cmd, dry_run, no_network=is_offline, git=bool(repositories))
     result["requested"] = list(specs)
+    result["repositories"] = repositories
     result["plugins"] = []
     result["sources"] = sources.used
     result["verified_wheel_dirs"] = [v["directory"] for v in verified if v["locked"]]
     result["policy_excluded"] = sources.excluded
     if not dry_run:
         if result["returncode"] != 0:
+            hint = (
+                "the repository is not an installable Python package: it needs a "
+                "pyproject.toml (at the root, or name its folder with #subdirectory=)"
+                if repositories and "pyproject.toml" in result["output"]
+                else "offline? add --find-links <wheel dir> --no-index; "
+                "see `plugins search` for known ids"
+            )
             raise ConnectorError(
                 "installing " + ", ".join(specs) + " failed:\n" + result["output"].strip(),
-                hint="offline? add --find-links <wheel dir> --no-index; "
-                "see `plugins search` for known ids",
+                hint=hint,
             )
         importlib.invalidate_caches()
+        result["provenance"] = [
+            row for repo in repositories for row in vcs_provenance(repo["repository"])
+        ]
         records = discovery.discover()
         wanted = set(ids)
         result["plugins"] = [

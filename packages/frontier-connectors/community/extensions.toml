@@ -1,0 +1,26 @@
+# Community extensions listed in the Extensions page ("Community extensions") and known to
+# `frontier plugins install <id>`. Each entry is installed from its `source`: an https://
+# repository link (installed as git+https://...) or a package spec on the configured index.
+#
+# Listing is not review: community code runs with the privileges of the runtime that
+# installs it. `tools/sync_plugins.py` copies these entries into catalog.json and
+# marketplace.json with channel "community"; run it after editing this file.
+
+[[extension]]
+id = "frontier-nedo"
+name = "Neural Deformation Optimizer"
+kind = "solver"
+category = "physics-ml"
+description = "Learned iterative solver for deformables: a small graph network trained on the energy, no data."
+source = "https://github.com/DimensionLab/frontier-nedo"
+dist = "frontier-nedo"
+licence = "Apache-2.0"
+tags = ["learned-solver", "deformables", "gnn", "energy"]
+keywords = ["nedo", "hyperelastic", "contact", "self-supervised"]
+homepage = "https://github.com/DimensionLab/frontier-nedo"
+repository = "https://github.com/DimensionLab/frontier-nedo"
+api = { solvers = ">=1,<2", problems = ">=1,<2" }
+
+[extension.author]
+name = "DimensionLab"
+url = "https://github.com/DimensionLab"

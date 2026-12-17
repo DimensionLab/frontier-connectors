@@ -243,7 +243,7 @@ def test_first_party_manifests_and_generated_files_are_in_sync() -> None:
     )
     if (REPO / "nx.json").is_file():
         assert out.returncode == 0, out.stdout + out.stderr
-    ids = {e["id"] for e in discovery.catalog()}
+    ids = {e["id"] for e in discovery.catalog() if e.get("channel") == "official"}
     assert {"openfoam", "arrays", "catalyst"} <= ids
     installed = {r.id: r for r in plugins.discover()}
     for pid in ids:
@@ -706,18 +706,19 @@ def test_marketplace_catalog_describes_every_plugin() -> None:
     assert {p["id"] for p in doc["plugins"]} == {e["id"] for e in discovery.catalog()}
     provided = {c for p in doc["plugins"] for c in p["connectors"]}
     assert {r["id"] for r in doc["connectors"]} == provided
+    assert {p["channel"] for p in doc["plugins"]} == {"official", "community"}
     for p in doc["plugins"]:
+        assert p["readme"].startswith("# "), p["id"]
+        assert p["category"] in manifest.CATEGORIES, p["id"]
+        assert p["source"], p["id"]
+        if p["channel"] == "community":
+            # listed, installed from where the author publishes it, never official
+            assert not p["official"] and p["source"].startswith("https://"), p["id"]
+            assert "privileges of the runtime" in p["readme"], p["id"]
+            continue
         assert p["name"] and p["description"] and p["version"], p["id"]
         assert p["official"] and p["author"]["company"] == "DimensionLab s.r.o.", p["id"]
-        assert p["category"] in (
-            "solver",
-            "file-format",
-            "cloud-service",
-            "exporter",
-            "importer",
-            "other",
-        )
-        assert p["readme"].startswith("# "), p["id"]
+        assert p["source"] == p["dist"], p["id"]
         # optional: present only when the manifest names a repository, never empty
         assert p.get("repository", "https://").startswith(("https://", "http://")), p["id"]
         if p["kind"] == "exporter":

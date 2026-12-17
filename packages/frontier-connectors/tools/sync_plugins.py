@@ -9,6 +9,8 @@ plugin. From it this script writes
 * the ``frontier-connectors-all`` and ``frontier-connectors-oss`` meta-distributions,
 * ``src/frontier_connectors/plugins/catalog.json`` of the framework (what ``plugins search``
   and ``plugins install <id>`` know about without anything being installed),
+* the entries of ``community/extensions.toml`` in both catalogs, with channel ``community``
+  and the ``source`` they install from,
 * ``src/frontier_connectors/plugins/marketplace.json``: everything the application's
   Connectors page shows (name, description, author, tags, category, formats, credentials,
   README text) plus the connector rows of the registry, so the control plane can list and
@@ -39,6 +41,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = ROOT.parent / "connectors"
 CATALOG = ROOT / "src" / "frontier_connectors" / "plugins" / "catalog.json"
 MARKETPLACE = ROOT / "src" / "frontier_connectors" / "plugins" / "marketplace.json"
+#: community extensions: listed and installable by id, never bundled, never official
+COMMUNITY = ROOT / "community" / "extensions.toml"
 OFFICIAL_COMPANY = "DimensionLab s.r.o."
 #: keys of a registry row that depend on the machine it was generated on
 _LOCAL_ROW_KEYS = ("missing", "status", "source", "credentials_present")
@@ -129,6 +133,94 @@ def optional_manifests() -> list[tuple[Path, str, dict[str, Any]]]:
             doc["_distribution"] = package["name"]
             found.append((project.parent, module, doc))
     return found
+
+
+def runtime_components(listed: set[str]) -> list[dict[str, str]]:
+    """Extensions that ship inside the runtime itself (data engines, operations, profilers):
+    workspace packages with ``frontier.plugins`` entry points that are not marketplace
+    entries. The catalog names them, so they show as built-in; a manifest cannot claim it."""
+    found = []
+    for project in sorted(ROOT.parent.glob("*/pyproject.toml")):
+        package = tomllib.loads(project.read_text()).get("project", {})
+        entry_points = package.get("entry-points", {}).get("frontier.plugins", {})
+        for plugin_id in entry_points:
+            if plugin_id not in listed:
+                found.append({"id": plugin_id, "dist": package["name"]})
+    return sorted(found, key=lambda r: r["id"])
+
+
+_COMMUNITY_KEYS = frozenset(
+    {
+        "id",
+        "name",
+        "kind",
+        "category",
+        "description",
+        "source",
+        "dist",
+        "licence",
+        "tags",
+        "keywords",
+        "homepage",
+        "repository",
+        "api",
+        "author",
+        "icon",
+    }
+)
+
+
+def community_extensions(known_ids: set[str]) -> list[dict[str, Any]]:
+    """The entries of ``community/extensions.toml``, checked: an id no first-party plugin
+    uses, a known kind, and an https:// repository or a package name as ``source``."""
+    from frontier_connectors.plugins.manifest import _ID, CATEGORIES, KINDS
+
+    if not COMMUNITY.is_file():
+        return []
+    doc = tomllib.loads(COMMUNITY.read_text(encoding="utf-8"))
+    out: list[dict[str, Any]] = []
+    problems: list[str] = []
+    for i, e in enumerate(doc.get("extension", [])):
+        where = f"{COMMUNITY.name} extension {i + 1} ({e.get('id', '?')})"
+        unknown = sorted(set(e) - _COMMUNITY_KEYS)
+        if unknown:
+            problems.append(f"{where}: unknown key(s) {', '.join(unknown)}")
+        for key in ("id", "name", "kind", "description", "source", "licence"):
+            if not isinstance(e.get(key), str) or not e[key].strip():
+                problems.append(f"{where}: `{key}` is required")
+        if not _ID.match(str(e.get("id", ""))):
+            problems.append(f"{where}: id must match [a-z0-9][a-z0-9-]*")
+        if e.get("id") in known_ids or any(x["id"] == e.get("id") for x in out):
+            problems.append(f"{where}: id is already used")
+        if e.get("kind") not in KINDS:
+            problems.append(f"{where}: kind must be one of {', '.join(KINDS)}")
+        if e.get("category", "other") not in CATEGORIES:
+            problems.append(f"{where}: category must be one of {', '.join(CATEGORIES)}")
+        source = str(e.get("source", ""))
+        if "://" in source and not source.startswith("https://"):
+            problems.append(f"{where}: source links must be https://")
+        if "@" in source.split("://", 1)[-1].split("/", 1)[0]:
+            problems.append(f"{where}: source must not carry credentials")
+        out.append(dict(e))
+    if problems:
+        raise SystemExit("invalid community extensions:\n  " + "\n  ".join(problems))
+    return sorted(out, key=lambda e: e["id"])
+
+
+def community_readme(e: dict[str, Any]) -> str:
+    source = e["source"]
+    return (
+        f"# {e['name']}\n\n{e['description']}\n\n"
+        "## Community extension\n\n"
+        "This extension is published by its author, not by the Frontier team. Frontier lists "
+        "it so it can be found and installed; it has not been reviewed or certified. Its code "
+        "runs with the privileges of the runtime that installs it: read the source before "
+        "installing it on a shared server.\n\n"
+        "## Install\n\n"
+        f"From the Extensions page, or:\n\n```\nfrontier plugins install {e['id']}\n```\n\n"
+        f"It is installed from <{source}>. "
+        "Documentation, issues and releases live there.\n"
+    )
 
 
 def _toml_str(text: str) -> str:
@@ -282,19 +374,56 @@ def nx_project(directory: Path, name: str, *, public: bool, dependencies: list[s
     )
 
 
-def catalog(manifests: list[tuple[Path, str, dict[str, Any]]]) -> str:
+def catalog(
+    manifests: list[tuple[Path, str, dict[str, Any]]],
+    community: list[dict[str, Any]] | tuple[()] = (),
+    runtime: list[dict[str, str]] | tuple[()] = (),
+) -> str:
     sys.path.insert(0, str(ROOT / "src"))
     from frontier_connectors.plugins.installer import catalog_entry
 
     rows = [
         catalog_entry(m, dist_name(m))
-        | {"bundle": "optional" if m.get("_distribution") else "connectors"}
+        | {
+            "bundle": "optional" if m.get("_distribution") else "connectors",
+            "channel": "official",
+            "source": dist_name(m),
+        }
         for _, _, m in manifests
     ]
+    for e in community:
+        rows.append(
+            {
+                "id": e["id"],
+                "dist": e.get("dist", e["id"]),
+                "kind": e["kind"],
+                "name": e["name"],
+                "summary": e["description"],
+                "version": "",
+                "api": dict(e.get("api", {})),
+                "data_model_version": "",
+                "vendor": "",
+                "formats": [],
+                "maturity": "",
+                "licence": e["licence"],
+                "requires": [],
+                "plugins": [],
+                "suggests": [],
+                "optional": [],
+                "connectors": [],
+                "importers": [],
+                "exporters": [],
+                "auth": [],
+                "bundle": "community",
+                "channel": "community",
+                "source": e["source"],
+            }
+        )
     doc = {
         "schema": "frontier-plugin-catalog/1",
         "generated_by": "tools/sync_plugins.py",
         "plugins": rows,
+        "runtime": list(runtime),
     }
     return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
 
@@ -363,7 +492,11 @@ def _without_dates(text: str) -> str:
     return json.dumps(doc, indent=1, ensure_ascii=False)
 
 
-def marketplace(manifests: list[tuple[Path, str, dict[str, Any]]]) -> str:
+def marketplace(
+    manifests: list[tuple[Path, str, dict[str, Any]]],
+    community: list[dict[str, Any]] | tuple[()] = (),
+    runtime: list[dict[str, str]] | tuple[()] = (),
+) -> str:
     """The marketplace catalog: one entry per plugin with its manifest fields and README, and
     the registry's connector and importer rows."""
     sys.path.insert(0, str(ROOT / "src"))
@@ -441,6 +574,52 @@ def marketplace(manifests: list[tuple[Path, str, dict[str, Any]]]) -> str:
                 "auth": auth_providers(m.get("auth", [])),
                 "readme": read(m.get("readme", "README.md")),
                 "changelog": read("CHANGELOG.md"),
+                "channel": "official",
+                "source": dist_name(m),
+            }
+        )
+    for e in community:
+        plugins.append(
+            {
+                "id": e["id"],
+                "kind": e["kind"],
+                "dist": e.get("dist", e["id"]),
+                "module": "",
+                "folder": "",
+                "name": e["name"],
+                "description": e["description"],
+                "summary": e["description"],
+                "version": "",
+                "data_model_version": "",
+                "author": dict(e.get("author", {})),
+                "official": False,
+                "category": e.get("category", "other"),
+                "tags": list(e.get("tags", [])),
+                "keywords": list(e.get("keywords", [])),
+                "icon": "",
+                "homepage": e.get("homepage", ""),
+                **({"repository": e["repository"]} if e.get("repository") else {}),
+                "license": e["licence"],
+                "updated": "",
+                "vendor": "",
+                "maturity": "",
+                "formats": [],
+                "extensions": [],
+                "kinds": [],
+                "temporal": [],
+                "requires": [],
+                "plugins": [],
+                "suggests": [],
+                "optional": [],
+                "connectors": [],
+                "importers": [],
+                "exporter": None,
+                "auth": [],
+                "api": dict(e.get("api", {})),
+                "readme": community_readme(e),
+                "changelog": "",
+                "channel": "community",
+                "source": e["source"],
             }
         )
     doc = {
@@ -450,6 +629,7 @@ def marketplace(manifests: list[tuple[Path, str, dict[str, Any]]]) -> str:
         "plugins": plugins,
         "connectors": connectors,
         "importers": importers,
+        "runtime": list(runtime),
     }
     return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
 
@@ -505,8 +685,10 @@ def main() -> int:
         ],
     )
     listed = sorted(manifests + optional_manifests(), key=lambda item: item[2]["id"])
-    outputs[CATALOG] = catalog(listed)
-    outputs[MARKETPLACE] = marketplace(listed)
+    community = community_extensions({m["id"] for _, _, m in listed})
+    runtime = runtime_components({m["id"] for _, _, m in listed})
+    outputs[CATALOG] = catalog(listed, community, runtime)
+    outputs[MARKETPLACE] = marketplace(listed, community, runtime)
     stale = []
     for path, text in outputs.items():
         current = path.read_text(encoding="utf-8") if path.is_file() else None

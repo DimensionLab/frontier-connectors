@@ -8,7 +8,7 @@ that package from the entry-point group ``frontier.plugins``:
 
     schema = 1
     id = "fluent"                    # unique, lower-case, [a-z0-9-]
-    kind = "connector"               # connector | exporter | importer
+    kind = "connector"               # see KINDS below (connector, exporter, solver, ...)
     name = "Ansys Fluent"
     summary = "CFF and legacy case/data files, live sessions through PyFluent"
     version = "0.2.0"                # must equal the distribution version
@@ -125,6 +125,8 @@ KINDS: tuple[str, ...] = (
     "model",
     "profiler",
     "dashboard",
+    "solver",
+    "problem",
 )
 
 #: entry-point groups
@@ -159,6 +161,7 @@ _TARGET = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")
 #: marketplace categories (``category``); anything else is listed under ``other``
 CATEGORIES: tuple[str, ...] = (
     "solver",
+    "physics-ml",
     "file-format",
     "cloud-service",
     "exporter",

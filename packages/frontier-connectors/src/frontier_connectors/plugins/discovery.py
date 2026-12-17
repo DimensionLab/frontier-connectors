@@ -50,6 +50,7 @@ from frontier_connectors.plugins.manifest import (
 from frontier_plugins import (
     API_VERSIONS,
     ENTRY_POINT_APIS,
+    FAMILY_KINDS,
     check_api,
     check_requirement,
     same_version,
@@ -178,7 +179,11 @@ def _record_with_manifest(
         },
         location=str(package_dir(module) or ""),
         first_party=name.startswith(FIRST_PARTY_PREFIXES)
-        or any(row["dist"] == name for row in catalog()),
+        or name in runtime_dists()
+        or any(
+            row["dist"] == name and row.get("channel", "official") == "official"
+            for row in catalog()
+        ),
     )
     try:
         m = load_from_package(module)
@@ -273,17 +278,10 @@ def discover(state: state_mod.PluginState | None = None) -> list[PluginRecord]:
                     else (
                         "exporter"
                         if eps[GROUP_EXPORTERS]
-                        else {
-                            "ops": "operation",
-                            "benchmarks": "benchmark",
-                            "geometry": "geometry",
-                            "converters": "converter",
-                            "hosts": "host",
-                            "models": "model",
-                            "profilers": "profiler",
-                            "views": "profiler",
-                            "data_adapters": "data-adapter",
-                        }[next(ENTRY_POINT_APIS[g] for g in ENTRY_POINT_APIS if eps[g])]
+                        else FAMILY_KINDS.get(
+                            next(ENTRY_POINT_APIS[g] for g in ENTRY_POINT_APIS if eps[g]),
+                            "extension",
+                        )
                     )
                 )
             )
@@ -348,6 +346,17 @@ def catalog() -> list[dict[str, Any]]:
         log.debug("plugin catalog unreadable: %r", e)
         return []
     return list(doc.get("plugins", []))
+
+
+def runtime_dists() -> frozenset[str]:
+    """Distributions of the extensions that ship inside the runtime (named by the catalog)."""
+    try:
+        text = (resources.files("frontier_connectors.plugins") / "catalog.json").read_text("utf-8")
+        rows = json.loads(text).get("runtime", [])
+    except (OSError, ValueError) as e:
+        log.debug("plugin catalog unreadable: %r", e)
+        return frozenset()
+    return frozenset(str(r.get("dist", "")) for r in rows if isinstance(r, dict))
 
 
 def catalog_provider(kind: str, name: str) -> dict[str, Any] | None:

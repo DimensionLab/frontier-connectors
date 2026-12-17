@@ -78,7 +78,9 @@
           "scopes_hint": "read access to the projects, simulations and outputs to import"
         }
       ],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-allsolve"
     },
     {
       "id": "arrays",
@@ -130,7 +132,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-arrays"
     },
     {
       "id": "catalyst",
@@ -200,7 +204,9 @@
       ],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-catalyst"
     },
     {
       "id": "cgns",
@@ -235,7 +241,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-cgns"
     },
     {
       "id": "code-saturne",
@@ -270,7 +278,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-code-saturne"
     },
     {
       "id": "ensight",
@@ -302,7 +312,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-ensight"
     },
     {
       "id": "exporter-catalyst",
@@ -329,7 +341,9 @@
         "catalyst"
       ],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-exporter-catalyst"
     },
     {
       "id": "geometry",
@@ -379,7 +393,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-geometry"
     },
     {
       "id": "gltf",
@@ -410,7 +426,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-gltf"
     },
     {
       "id": "meshio",
@@ -464,7 +482,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-meshio"
     },
     {
       "id": "nek5000",
@@ -495,7 +515,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-nek5000"
     },
     {
       "id": "openfoam",
@@ -527,7 +549,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-openfoam"
     },
     {
       "id": "palabos",
@@ -559,7 +583,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-palabos"
     },
     {
       "id": "pyfr",
@@ -591,7 +617,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-pyfr"
     },
     {
       "id": "tabular",
@@ -633,7 +661,9 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-tabular"
     },
     {
       "id": "vtk",
@@ -667,7 +697,27 @@
       "importers": [],
       "exporters": [],
       "auth": [],
-      "bundle": "connectors"
+      "bundle": "connectors",
+      "channel": "official",
+      "source": "frontier-connector-vtk"
+    }
+  ],
+  "runtime": [
+    {
+      "id": "frontier-data",
+      "dist": "frontier-data"
+    },
+    {
+      "id": "frontier-lance",
+      "dist": "frontier-lance"
+    },
+    {
+      "id": "frontier-prep",
+      "dist": "frontier-prep"
+    },
+    {
+      "id": "frontier-profiler",
+      "dist": "frontier-profiler"
     }
   ]
 }
