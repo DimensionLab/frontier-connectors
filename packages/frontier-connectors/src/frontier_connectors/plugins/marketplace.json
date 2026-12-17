@@ -1950,6 +1950,26 @@
       "dist": "frontier-lance"
     },
     {
+      "id": "frontier-nedo",
+      "dist": "frontier-nedo"
+    },
+    {
+      "id": "frontier-nedo-airbag",
+      "dist": "frontier-nedo-airbag"
+    },
+    {
+      "id": "frontier-nedo-harness",
+      "dist": "frontier-nedo-harness"
+    },
+    {
+      "id": "frontier-nedo-industrial",
+      "dist": "frontier-nedo-industrial"
+    },
+    {
+      "id": "frontier-nedo-surgical",
+      "dist": "frontier-nedo-surgical"
+    },
+    {
       "id": "frontier-prep",
       "dist": "frontier-prep"
     },
