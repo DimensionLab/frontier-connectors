@@ -135,6 +135,20 @@ def test_dry_run_install_of_a_link_hands_git_plus_https_to_the_installer(
     assert "git+https://github.com/acme/ext.git@v2" in result["sources"]
 
 
+def test_an_extra_of_a_community_extension_installs_from_its_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(installer, "installer_command", lambda: ["/usr/bin/python", "-m", "pip"])
+    result = installer.install(["frontier-nedo[articulated]"], dry_run=True)
+    assert result["command"][-1] == (
+        "frontier-nedo[articulated] @ git+https://github.com/DimensionLab/frontier-nedo.git"
+    )
+    assert installer._extras("frontier-nedo[ a , b ]") == "[a,b]"
+    assert installer._extras("frontier-nedo") == ""
+    with pytest.raises(ConnectorError, match="not an extra name"):
+        installer._extras("frontier-nedo[$(x)]")
+
+
 def test_provenance_comes_from_direct_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     info = tmp_path / "acme_ext-2.0.dist-info"
     info.mkdir()

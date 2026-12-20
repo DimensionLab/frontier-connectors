@@ -488,6 +488,19 @@ def search(
     return out
 
 
+def _extras(spec: str) -> str:
+    """The ``[extra,...]`` of a plugin id or package spec (``frontier-nedo-airbag[occupant]``),
+    or ``""``. Links and paths carry none."""
+    if spec.startswith(_URL_PREFIXES) or "[" not in spec:
+        return ""
+    names = spec.partition("[")[2].partition("]")[0]
+    picked = [n.strip() for n in names.split(",") if n.strip()]
+    for name in picked:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+            raise ConnectorError(f"{name!r} is not an extra name")
+    return "[" + ",".join(picked) + "]" if picked else ""
+
+
 def _requirement(spec: str, rows: dict[str, dict[str, Any]]) -> tuple[str, str | None]:
     """(what to hand to the installer, plugin id when known)."""
     git = git_requirement(spec)
@@ -700,6 +713,11 @@ def install(
             if not dry_run:
                 git |= resolve_git(git)
             repositories.append(git)
+            extras = _extras(spec)
+            if pid and extras:
+                # `id[extra]` of a community extension: the extras of its own distribution,
+                # installed from its repository
+                req = f"{rows[pid]['dist']}{extras} @ {req}"
         elif pid is None and (spec.startswith(_URL_PREFIXES) or Path(spec).expanduser().exists()):
             sources.allow(req, explicit=True)
         elif no_index and not links and not extra_index_url:
