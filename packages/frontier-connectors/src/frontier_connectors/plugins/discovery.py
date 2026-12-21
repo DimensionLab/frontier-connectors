@@ -119,6 +119,7 @@ class PluginRecord:
             "problems": list(self.problems),
             "api": dict(m.api) if m else {},
             "data_adapters": dict(m.data_adapters) if m else {},
+            "templates": dict(m.templates) if m else {},
             "host_apis": dict(API_VERSIONS),
             "compatibility_warnings": list(self.compatibility_warnings),
             "data_model_version": m.data_model_version if m else "",

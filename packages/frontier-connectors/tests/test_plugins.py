@@ -224,6 +224,30 @@ def test_manifest_validates_and_reports_every_problem_at_once() -> None:
         )
 
 
+def test_manifest_declares_project_templates() -> None:
+    entry = {"title": "Airbag", "summary": "cushion", "config": "airbag/airbag"}
+    m = manifest.validate(dict(GOOD) | {"templates": {"airbag": entry}})
+    assert m.templates == {"airbag": entry | {"board": "learned-solver"}}
+    only = manifest.validate(
+        dict(GOOD) | {"kind": "template", "connectors": {}, "templates": {"airbag": entry}}
+    )
+    assert only.kind == "template"
+    with pytest.raises(manifest.ManifestError, match=r"must declare \[templates"):
+        manifest.validate(dict(GOOD) | {"kind": "template", "connectors": {}})
+    bad = {
+        "Bad Id": entry,
+        "no-title": entry | {"title": ""},
+        "wrong-board": entry | {"board": "pipeline"},
+        "wrong-config": entry | {"config": "../etc"},
+        "extra": entry | {"colour": "red"},
+    }
+    with pytest.raises(manifest.ManifestError) as e:
+        manifest.validate(dict(GOOD) | {"templates": bad})
+    text = str(e.value)
+    for needle in ("Bad Id", "title is required", "board 'pipeline'", "config '../etc'", "colour"):
+        assert needle in text, needle
+
+
 def test_data_model_compatibility_rule() -> None:
     assert manifest.DATA_MODEL_VERSION == "1.1"
     assert manifest.data_model_compatible("1.1") is None

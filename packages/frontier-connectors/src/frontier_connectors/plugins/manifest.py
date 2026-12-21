@@ -48,6 +48,12 @@ that package from the entry-point group ``frontier.plugins``:
     tool = "Ansys Fluent"
     files = "files"                  # directory inside the package holding the scripts
 
+    [templates.airbag]               # a project template the app's gallery offers
+    title = "Airbag deployment"
+    summary = "Learned solver for a cushion inflated against a soft-tissue occupant"
+    board = "learned-solver"         # see TEMPLATE_BOARDS below
+    config = "airbag/airbag"         # <problem collection>/<config name>, trained as it is
+
     [author]                         # who publishes it; third parties use the same table
     name = "DimensionLab"
     company = "DimensionLab s.r.o."  # plugins of this company are listed as official
@@ -127,7 +133,13 @@ KINDS: tuple[str, ...] = (
     "dashboard",
     "solver",
     "problem",
+    "template",
 )
+
+#: Boards a ``[templates.<id>]`` entry can make: ``learned-solver`` is one Solver training
+#: step on ``config`` with its curves, the evaluation and a 3D view of the rollouts.
+TEMPLATE_BOARDS: tuple[str, ...] = ("learned-solver",)
+_CONFIG = re.compile(r"^[a-z0-9_]+(/[a-z0-9_-]+)?$")
 
 #: entry-point groups
 GROUP_PLUGINS = "frontier.plugins"
@@ -320,6 +332,8 @@ class PluginManifest:
     data_model_version: str = ""
     api: dict[str, str] = field(default_factory=dict)
     data_adapters: dict[str, dict[str, Any]] = field(default_factory=dict)
+    #: project templates the plugin offers: id -> title, summary, board, config
+    templates: dict[str, dict[str, str]] = field(default_factory=dict)
     vendor: str = ""
     summary: str = ""
     formats: list[str] = field(default_factory=list)
@@ -395,6 +409,39 @@ def _str_list(doc: dict[str, Any], key: str, problems: list[str]) -> list[str]:
         problems.append(f"`{key}` must be a list of strings")
         return []
     return list(value)
+
+
+def _templates(doc: dict[str, Any], problems: list[str]) -> dict[str, dict[str, str]]:
+    """The ``[templates.<id>]`` tables: what the gallery shows and what the board trains."""
+    table = doc.get("templates", {})
+    if not isinstance(table, dict):
+        problems.append("`[templates]` must be a table of [templates.<id>] tables")
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for tid, entry in table.items():
+        where = f"[templates.{tid}]"
+        if not _ID.match(str(tid)):
+            problems.append(f"{where}: id must match [a-z0-9][a-z0-9-]*")
+            continue
+        if not isinstance(entry, dict):
+            problems.append(f"{where} must be a table")
+            continue
+        values = {k: entry.get(k, "") for k in ("title", "summary", "board", "config")}
+        if not all(isinstance(v, str) for v in values.values()):
+            problems.append(f"{where}: title, summary, board and config must be strings")
+            continue
+        unknown = sorted(set(entry) - set(values))
+        if unknown:
+            problems.append(f"{where}: unknown keys {', '.join(unknown)}")
+        board = values["board"] or "learned-solver"
+        if board not in TEMPLATE_BOARDS:
+            problems.append(f"{where}: board {board!r} must be one of {', '.join(TEMPLATE_BOARDS)}")
+        if not values["title"].strip():
+            problems.append(f"{where}: title is required")
+        if not _CONFIG.match(values["config"]):
+            problems.append(f"{where}: config {values['config']!r} must be <collection>/<name>")
+        out[str(tid)] = {**values, "board": board}
+    return out
 
 
 def _targets(doc: dict[str, Any], key: str, problems: list[str]) -> dict[str, str]:
@@ -698,6 +745,10 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
     if data_adapters and "data_adapters" not in api:
         problems.append("api.data_adapters must declare the provided interface")
 
+    templates = _templates(doc, problems)
+    if kind == "template" and not templates:
+        problems.append("A template plugin must declare [templates.<id>]")
+
     manifest = PluginManifest(
         id=pid,
         kind=kind,
@@ -706,6 +757,7 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
         data_model_version=dmv,
         api=api,
         data_adapters=data_adapters,
+        templates=templates,
         vendor=text("vendor"),
         summary=text("summary"),
         formats=_str_list(doc, "formats", problems),
