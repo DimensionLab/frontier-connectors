@@ -237,18 +237,42 @@ def test_the_runtime_components_are_first_party() -> None:
 
 
 def test_a_community_extension_installs_with_the_extensions_it_requires(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path
 ) -> None:
+    import json
+
+    def row(pid: str, requires: list[str]) -> dict:
+        return {
+            "id": pid,
+            "dist": pid,
+            "kind": "solver",
+            "channel": "community",
+            "bundle": "community",
+            "source": f"https://github.com/acme/{pid}",
+            "requires": requires,
+        }
+
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "plugins": [row("acme-base", []), row("acme-domain", ["acme-base"])],
+                "runtime": [],
+            }
+        )
+    )
     monkeypatch.setattr(installer, "installer_command", lambda: ["/usr/bin/python", "-m", "pip"])
-    result = installer.install(["frontier-nedo-harness"], dry_run=True)
-    tail = result["command"][-2:]
-    assert tail == [
-        "git+https://github.com/DimensionLab/frontier-nedo.git",
-        "git+https://github.com/DimensionLab/frontier-nedo-harness.git",
+    result = installer.install(["acme-domain"], dry_run=True, catalog=str(catalog))
+    assert result["command"][-2:] == [
+        "git+https://github.com/acme/acme-base.git",
+        "git+https://github.com/acme/acme-domain.git",
     ]
     # an id the caller names keeps its extras, and is installed once
-    result = installer.install(["frontier-nedo-airbag", "frontier-nedo[articulated]"], dry_run=True)
+    result = installer.install(
+        ["acme-domain", "acme-base[gpu]"], dry_run=True, catalog=str(catalog)
+    )
     assert result["command"][-2:] == [
-        "frontier-nedo[articulated] @ git+https://github.com/DimensionLab/frontier-nedo.git",
-        "git+https://github.com/DimensionLab/frontier-nedo-airbag.git",
+        "acme-base[gpu] @ git+https://github.com/acme/acme-base.git",
+        "git+https://github.com/acme/acme-domain.git",
     ]
