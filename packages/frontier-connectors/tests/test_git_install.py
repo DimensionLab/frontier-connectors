@@ -276,3 +276,17 @@ def test_a_community_extension_installs_with_the_extensions_it_requires(
         "acme-base[gpu] @ git+https://github.com/acme/acme-base.git",
         "git+https://github.com/acme/acme-domain.git",
     ]
+
+
+def test_files_uploaded_to_the_server_are_the_upload_source(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("FRONTIER_HOME", str(tmp_path / "home"))
+    kept = tmp_path / "home" / "plugins" / "uploads" / "ab12" / "acme-0.1.0-py3-none-any.whl"
+    kept.parent.mkdir(parents=True)
+    kept.write_bytes(b"")
+    elsewhere = tmp_path / "acme-0.1.0-py3-none-any.whl"
+    elsewhere.write_bytes(b"")
+    assert installer._uploaded(str(kept))
+    assert not installer._uploaded(str(elsewhere))
+    assert not installer._uploaded("acme")

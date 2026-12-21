@@ -607,6 +607,18 @@ def _auth_refresh() -> dict[str, Any]:
     return {"path": info["path"], "written": info["written"], "error": info["error"]}
 
 
+def _uploaded(spec: str) -> bool:
+    """A file the server keeps under ``$FRONTIER_HOME/plugins/uploads/`` (an archive or
+    wheel uploaded with ``frontier plugins install --remote``): the ``upload`` source."""
+    path = Path(spec).expanduser()
+    if not path.is_file():
+        return False
+    from frontier_connectors.plugins.state import frontier_home
+
+    uploads = (frontier_home() / "plugins" / "uploads").resolve()
+    return path.resolve().is_relative_to(uploads)
+
+
 class _Sources:
     """Where one install may take packages from, checked against ``policy.plugin_sources``."""
 
@@ -745,6 +757,8 @@ def install(
                 # `id[extra]` of a community extension: the extras of its own distribution,
                 # installed from its repository
                 req = f"{rows[pid]['dist']}{extras} @ {req}"
+        elif pid is None and _uploaded(spec):
+            sources.allow("upload", explicit=True)
         elif pid is None and (spec.startswith(_URL_PREFIXES) or Path(spec).expanduser().exists()):
             sources.allow(req, explicit=True)
         elif no_index and not links and not extra_index_url:
