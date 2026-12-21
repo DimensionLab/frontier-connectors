@@ -738,6 +738,10 @@
     {
       "id": "frontier-profiler",
       "dist": "frontier-profiler"
+    },
+    {
+      "id": "frontier-showcase",
+      "dist": "frontier-showcase"
     }
   ]
 }

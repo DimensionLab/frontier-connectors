@@ -166,6 +166,8 @@ _COMMUNITY_KEYS = frozenset(
         "api",
         "author",
         "icon",
+        # other community extensions this one installs with (ids from this file)
+        "requires",
     }
 )
 
@@ -201,7 +203,15 @@ def community_extensions(known_ids: set[str]) -> list[dict[str, Any]]:
             problems.append(f"{where}: source links must be https://")
         if "@" in source.split("://", 1)[-1].split("/", 1)[0]:
             problems.append(f"{where}: source must not carry credentials")
+        requires = e.get("requires", [])
+        if not isinstance(requires, list) or not all(isinstance(r, str) for r in requires):
+            problems.append(f"{where}: `requires` is a list of extension ids")
         out.append(dict(e))
+    ids = {e.get("id") for e in out}
+    for e in out:
+        for r in e.get("requires", []) if isinstance(e.get("requires"), list) else []:
+            if r not in ids:
+                problems.append(f"{e.get('id')}: requires {r!r}, which is not in {COMMUNITY.name}")
     if problems:
         raise SystemExit("invalid community extensions:\n  " + "\n  ".join(problems))
     return sorted(out, key=lambda e: e["id"])
@@ -406,7 +416,7 @@ def catalog(
                 "formats": [],
                 "maturity": "",
                 "licence": e["licence"],
-                "requires": [],
+                "requires": list(e.get("requires", [])),
                 "plugins": [],
                 "suggests": [],
                 "optional": [],
@@ -607,7 +617,7 @@ def marketplace(
                 "extensions": [],
                 "kinds": [],
                 "temporal": [],
-                "requires": [],
+                "requires": list(e.get("requires", [])),
                 "plugins": [],
                 "suggests": [],
                 "optional": [],

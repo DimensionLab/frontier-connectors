@@ -234,3 +234,21 @@ def test_a_problems_entry_point_may_name_a_collection() -> None:
 def test_the_runtime_components_are_first_party() -> None:
     """Extensions shipped inside the runtime are named by the catalog, not by themselves."""
     assert {"frontier-data", "frontier-prep"} <= discovery.runtime_dists()
+
+
+def test_a_community_extension_installs_with_the_extensions_it_requires(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(installer, "installer_command", lambda: ["/usr/bin/python", "-m", "pip"])
+    result = installer.install(["frontier-nedo-harness"], dry_run=True)
+    tail = result["command"][-2:]
+    assert tail == [
+        "git+https://github.com/DimensionLab/frontier-nedo.git",
+        "git+https://github.com/DimensionLab/frontier-nedo-harness.git",
+    ]
+    # an id the caller names keeps its extras, and is installed once
+    result = installer.install(["frontier-nedo-airbag", "frontier-nedo[articulated]"], dry_run=True)
+    assert result["command"][-2:] == [
+        "frontier-nedo[articulated] @ git+https://github.com/DimensionLab/frontier-nedo.git",
+        "git+https://github.com/DimensionLab/frontier-nedo-airbag.git",
+    ]

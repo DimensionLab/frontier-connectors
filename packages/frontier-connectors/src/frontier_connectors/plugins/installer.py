@@ -524,6 +524,33 @@ def _requirement(spec: str, rows: dict[str, dict[str, Any]]) -> tuple[str, str |
     return spec, None
 
 
+def _with_required(specs: Sequence[str], rows: dict[str, dict[str, Any]]) -> list[str]:
+    """``specs`` with the community extensions they require placed before them, each once:
+    an extension built on another one installs with it in one installer run."""
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def bare(spec: str) -> str:
+        return spec.split("=")[0].split("<")[0].split(">")[0].split("[")[0].strip()
+
+    def add(spec: str, depth: int = 0) -> None:
+        pid = bare(spec)
+        row = rows.get(pid)
+        if row is not None and row.get("channel") == "community" and depth < 8:
+            for required in row.get("requires", []):
+                if required in rows and required not in seen:
+                    add(required, depth + 1)
+        if pid not in seen:
+            seen.add(pid)
+            # an id the caller named keeps the caller's spelling (extras, version)
+            out.append(named.get(pid, spec))
+
+    named = {bare(spec): spec for spec in specs}
+    for spec in specs:
+        add(spec)
+    return out
+
+
 #: exported to the installer when offline mode is on: neither pip nor uv contacts an index
 OFFLINE_INSTALLER_ENV = {
     "PIP_NO_INDEX": "1",
@@ -705,7 +732,7 @@ def install(
     requirements: list[str] = []
     ids: list[str] = []
     repositories: list[dict[str, str]] = []
-    for spec in specs:
+    for spec in _with_required(specs, rows):
         req, pid = _requirement(spec, rows)
         git = git_requirement(req)
         if git is not None:

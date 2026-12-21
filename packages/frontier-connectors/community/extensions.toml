@@ -24,3 +24,83 @@ api = { solvers = ">=1,<2", problems = ">=1,<2" }
 [extension.author]
 name = "DimensionLab"
 url = "https://github.com/DimensionLab"
+
+[[extension]]
+id = "frontier-nedo-airbag"
+name = "Airbag deployment and occupant contact"
+kind = "solver"
+category = "physics-ml"
+description = "Driver airbag inflation with vents, head and thorax contact, out-of-position deployment and an articulated occupant, on NeDO."
+source = "https://github.com/DimensionLab/frontier-nedo-airbag"
+dist = "frontier-nedo-airbag"
+requires = ["frontier-nedo"]
+licence = "Apache-2.0"
+tags = ["learned-solver", "airbag", "occupant-safety", "contact"]
+keywords = ["nedo", "inflation", "dummy", "newton"]
+homepage = "https://github.com/DimensionLab/frontier-nedo-airbag"
+repository = "https://github.com/DimensionLab/frontier-nedo-airbag"
+api = { solvers = ">=1,<2", problems = ">=1,<2" }
+
+[extension.author]
+name = "DimensionLab"
+url = "https://github.com/DimensionLab"
+
+[[extension]]
+id = "frontier-nedo-surgical"
+name = "Surgical simulators"
+kind = "solver"
+category = "physics-ml"
+description = "Soft tissue under instruments, guidewires and catheters in vessel trees, sutures; a real-time organ step that exports to ONNX and WebGPU."
+source = "https://github.com/DimensionLab/frontier-nedo-surgical"
+dist = "frontier-nedo-surgical"
+requires = ["frontier-nedo"]
+licence = "Apache-2.0"
+tags = ["learned-solver", "surgical-simulation", "soft-tissue", "real-time"]
+keywords = ["nedo", "guidewire", "catheter", "webgpu"]
+homepage = "https://github.com/DimensionLab/frontier-nedo-surgical"
+repository = "https://github.com/DimensionLab/frontier-nedo-surgical"
+api = { solvers = ">=1,<2", problems = ">=1,<2" }
+
+[extension.author]
+name = "DimensionLab"
+url = "https://github.com/DimensionLab"
+
+[[extension]]
+id = "frontier-nedo-harness"
+name = "Harness routing"
+kind = "solver"
+category = "physics-ml"
+description = "Cable, hose and wiring-harness routing with clips, ties and moving parts; reports clearance, bend radius, clip loads and slack."
+source = "https://github.com/DimensionLab/frontier-nedo-harness"
+dist = "frontier-nedo-harness"
+requires = ["frontier-nedo"]
+licence = "Apache-2.0"
+tags = ["learned-solver", "wire-harness", "cable", "packaging"]
+keywords = ["nedo", "routing", "hose", "clearance"]
+homepage = "https://github.com/DimensionLab/frontier-nedo-harness"
+repository = "https://github.com/DimensionLab/frontier-nedo-harness"
+api = { solvers = ">=1,<2", problems = ">=1,<2" }
+
+[extension.author]
+name = "DimensionLab"
+url = "https://github.com/DimensionLab"
+
+[[extension]]
+id = "frontier-nedo-industrial"
+name = "Industrial learned-solver problems"
+kind = "problem"
+category = "physics-ml"
+description = "Composite draping, seals, fracture, SIMP structures, magnetic actuators, membranes and hybrid fluid-structure interaction."
+source = "https://github.com/DimensionLab/frontier-nedo-industrial"
+dist = "frontier-nedo-industrial"
+requires = ["frontier-nedo"]
+licence = "Apache-2.0"
+tags = ["learned-solver", "composites", "fsi", "structures"]
+keywords = ["nedo", "draping", "seals", "membrane"]
+homepage = "https://github.com/DimensionLab/frontier-nedo-industrial"
+repository = "https://github.com/DimensionLab/frontier-nedo-industrial"
+api = { solvers = ">=1,<2", problems = ">=1,<2" }
+
+[extension.author]
+name = "DimensionLab"
+url = "https://github.com/DimensionLab"
