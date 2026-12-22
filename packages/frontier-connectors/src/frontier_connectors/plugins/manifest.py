@@ -137,8 +137,11 @@ KINDS: tuple[str, ...] = (
 )
 
 #: Boards a ``[templates.<id>]`` entry can make: ``learned-solver`` is one Solver training
-#: step on ``config`` with its curves, the evaluation and a 3D view of the rollouts.
-TEMPLATE_BOARDS: tuple[str, ...] = ("learned-solver",)
+#: step on ``config`` with its curves, the evaluation and a 3D view of the rollouts;
+#: ``design-study`` is the study config in the editor run as one step (the config's ``task:``
+#: through ``frontier_train.tasks``) with the plugin's ``design-study`` view of
+#: ``study_view.json``.
+TEMPLATE_BOARDS: tuple[str, ...] = ("learned-solver", "design-study")
 _CONFIG = re.compile(r"^[a-z0-9_]+(/[a-z0-9_-]+)?$")
 
 #: entry-point groups

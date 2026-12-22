@@ -228,6 +228,10 @@ def test_manifest_declares_project_templates() -> None:
     entry = {"title": "Airbag", "summary": "cushion", "config": "airbag/airbag"}
     m = manifest.validate(dict(GOOD) | {"templates": {"airbag": entry}})
     assert m.templates == {"airbag": entry | {"board": "learned-solver"}}
+    study = entry | {"board": "design-study", "config": "sailing/tp52"}
+    assert manifest.validate(dict(GOOD) | {"templates": {"yacht": study}}).templates == {
+        "yacht": study
+    }
     only = manifest.validate(
         dict(GOOD) | {"kind": "template", "connectors": {}, "templates": {"airbag": entry}}
     )
