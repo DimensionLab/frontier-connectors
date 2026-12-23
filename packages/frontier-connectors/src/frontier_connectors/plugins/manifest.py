@@ -56,6 +56,7 @@ that package from the entry-point group ``frontier.plugins``:
     summary = "Learned solver for a cushion inflated against a soft-tissue occupant"
     board = "learned-solver"         # see TEMPLATE_BOARDS below
     config = "airbag/airbag"         # <problem collection>/<config name>, trained as it is
+                                     # board = "view" also takes `view` and `artifact`
 
     [author]                         # who publishes it; third parties use the same table
     name = "DimensionLab"
@@ -144,9 +145,11 @@ KINDS: tuple[str, ...] = (
 #: step on ``config`` with its curves, the evaluation and a 3D view of the rollouts;
 #: ``design-study`` is the study config in the editor run as one step (the config's ``task:``
 #: through ``frontier_train.tasks``) with the plugin's ``design-study`` view of
-#: ``study_view.json``.
-TEMPLATE_BOARDS: tuple[str, ...] = ("learned-solver", "design-study")
+#: ``study_view.json``; ``view`` is a config run as one step with the plugin's own ``view``
+#: (an entry point of ``frontier.views``) of the run's ``artifact``, opened by itself.
+TEMPLATE_BOARDS: tuple[str, ...] = ("learned-solver", "design-study", "view")
 _CONFIG = re.compile(r"^[a-z0-9_]+(/[a-z0-9_-]+)?$")
+_SHOWN = ("view", "artifact")
 
 #: entry-point groups
 GROUP_PLUGINS = "frontier.plugins"
@@ -440,6 +443,12 @@ def _templates(doc: dict[str, Any], problems: list[str]) -> dict[str, dict[str, 
         if not all(isinstance(v, str) for v in values.values()):
             problems.append(f"{where}: title, summary, board and config must be strings")
             continue
+        shown = {k: entry[k] for k in _SHOWN if k in entry}
+        if values["board"] == "view":
+            if not all(isinstance(shown.get(k), str) and shown[k].strip() for k in _SHOWN):
+                problems.append(f"{where}: board 'view' needs a `view` and the `artifact` it shows")
+                continue
+            values |= shown
         unknown = sorted(set(entry) - set(values))
         if unknown:
             problems.append(f"{where}: unknown keys {', '.join(unknown)}")

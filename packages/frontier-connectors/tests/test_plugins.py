@@ -232,6 +232,8 @@ def test_manifest_declares_project_templates() -> None:
     assert manifest.validate(dict(GOOD) | {"templates": {"yacht": study}}).templates == {
         "yacht": study
     }
+    film = entry | {"board": "view", "view": "boat-3d", "artifact": "boat3d.json"}
+    assert manifest.validate(dict(GOOD) | {"templates": {"film": film}}).templates == {"film": film}
     only = manifest.validate(
         dict(GOOD) | {"kind": "template", "connectors": {}, "templates": {"airbag": entry}}
     )
@@ -244,11 +246,21 @@ def test_manifest_declares_project_templates() -> None:
         "wrong-board": entry | {"board": "pipeline"},
         "wrong-config": entry | {"config": "../etc"},
         "extra": entry | {"colour": "red"},
+        "no-artifact": entry | {"board": "view", "view": "boat-3d"},
+        "stray-view": entry | {"view": "boat-3d"},
     }
     with pytest.raises(manifest.ManifestError) as e:
         manifest.validate(dict(GOOD) | {"templates": bad})
     text = str(e.value)
-    for needle in ("Bad Id", "title is required", "board 'pipeline'", "config '../etc'", "colour"):
+    for needle in (
+        "Bad Id",
+        "title is required",
+        "board 'pipeline'",
+        "config '../etc'",
+        "colour",
+        "needs a `view`",
+        "stray-view]: unknown keys view",
+    ):
         assert needle in text, needle
 
 
