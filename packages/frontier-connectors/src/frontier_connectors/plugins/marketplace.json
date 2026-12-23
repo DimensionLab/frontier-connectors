@@ -1943,7 +1943,8 @@
   "runtime": [
     {
       "id": "frontier-data",
-      "dist": "frontier-data"
+      "dist": "frontier-data",
+      "core": true
     },
     {
       "id": "frontier-lance",
@@ -1971,7 +1972,8 @@
     },
     {
       "id": "frontier-prep",
-      "dist": "frontier-prep"
+      "dist": "frontier-prep",
+      "core": true
     },
     {
       "id": "frontier-profiler",

@@ -53,6 +53,7 @@ from frontier_plugins import (
     FAMILY_KINDS,
     check_api,
     check_requirement,
+    extension_set,
     same_version,
 )
 
@@ -302,9 +303,17 @@ def discover(state: state_mod.PluginState | None = None) -> list[PluginRecord]:
                 first_party=False,
                 problems=["no plugin.toml (declares entry points only)"],
             )
+    carried = extension_set.current()
     for rec in records.values():
-        if rec.status == "enabled" and st.is_disabled("plugins", rec.id):
+        if rec.status != "enabled":
+            continue
+        if st.is_disabled("plugins", rec.id):
             rec.status = "disabled"
+        elif carried is not None and rec.module:
+            # what the server says this job may use (`FRONTIER_EXTENSIONS`)
+            if reason := carried.refusal(rec.dist, rec.dist_version, rec.id):
+                rec.status = "disabled"
+                rec.problems.append(reason)
     return sorted(records.values(), key=lambda r: (not r.first_party, r.id))
 
 
@@ -381,6 +390,8 @@ def missing_hint(kind: str, name: str) -> str | None:
         )
         if wanted not in provided:
             continue
+        if rec.status == "disabled" and rec.problems:
+            return rec.problems[-1]
         if rec.status == "disabled":
             return (
                 f"plugin {rec.id!r} is disabled: "

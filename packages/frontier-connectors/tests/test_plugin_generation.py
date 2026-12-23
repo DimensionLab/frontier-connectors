@@ -78,3 +78,20 @@ def test_optional_extensions_are_discoverable_without_joining_connector_bundle()
     assert "frontier-optimize-geometry" not in {
         manifest["id"] for _, _, manifest in module.load_manifests()
     }
+
+
+def test_only_what_core_packages_need_applies_without_an_install():
+    """The extensions everybody has. Adding one here gives it to every installation: do that
+    for what Frontier cannot start without, and say why in docs/EXTENSION-SCOPES.md."""
+    import json
+
+    root = Path(__file__).parents[1]
+    spec = importlib.util.spec_from_file_location("sync_plugins", root / "tools/sync_plugins.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    core = ["frontier-data", "frontier-prep"]
+    assert [r["id"] for r in module.runtime_components(set()) if r.get("core")] == core
+    for name in ("catalog.json", "marketplace.json"):
+        doc = json.loads((root / "src/frontier_connectors/plugins" / name).read_text())
+        assert [r["id"] for r in doc["runtime"] if r.get("core")] == core

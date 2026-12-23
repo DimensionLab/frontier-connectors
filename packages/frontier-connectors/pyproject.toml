@@ -10,7 +10,7 @@ license = "Apache-2.0"
 # copyleft, proprietary or heavyweight is an optional, lazily imported package listed under
 # [[optional]] there and explained by `python -m frontier_connectors plugins doctor`.
 dependencies = [
-  "frontier-plugins>=1.6,<2",
+  "frontier-plugins>=1.8,<2",
   "numpy>=1.26",     # BSD-3
   "zarr>=3.0",       # MIT
   "numcodecs>=0.15", # MIT

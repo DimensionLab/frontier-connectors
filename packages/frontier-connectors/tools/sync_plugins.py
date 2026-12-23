@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -135,17 +136,34 @@ def optional_manifests() -> list[tuple[Path, str, dict[str, Any]]]:
     return found
 
 
-def runtime_components(listed: set[str]) -> list[dict[str, str]]:
+def runtime_components(listed: set[str]) -> list[dict[str, Any]]:
     """Extensions that ship inside the runtime itself (data engines, operations, profilers):
     workspace packages with ``frontier.plugins`` entry points that are not marketplace
-    entries. The catalog names them, so they show as built-in; a manifest cannot claim it."""
-    found = []
+    entries. The catalog names them, so they show as built-in; a manifest cannot claim it.
+
+    ``core`` marks those a package of Frontier itself (one that is no extension) depends on.
+    Only they apply without being installed for somebody."""
+    packages = []
     for project in sorted(ROOT.parent.glob("*/pyproject.toml")):
-        package = tomllib.loads(project.read_text()).get("project", {})
-        entry_points = package.get("entry-points", {}).get("frontier.plugins", {})
-        for plugin_id in entry_points:
+        packages.append(tomllib.loads(project.read_text()).get("project", {}))
+
+    def extensions(package: dict[str, Any]) -> dict[str, str]:
+        return package.get("entry-points", {}).get("frontier.plugins", {})
+
+    needed = {
+        re.split(r"[^A-Za-z0-9._-]", dependency, maxsplit=1)[0]
+        for package in packages
+        if not extensions(package)
+        for dependency in package.get("dependencies", [])
+    }
+    found: list[dict[str, Any]] = []
+    for package in packages:
+        for plugin_id in extensions(package):
             if plugin_id not in listed:
-                found.append({"id": plugin_id, "dist": package["name"]})
+                row: dict[str, Any] = {"id": plugin_id, "dist": package["name"]}
+                if package["name"] in needed:
+                    row["core"] = True
+                found.append(row)
     return sorted(found, key=lambda r: r["id"])
 
 
@@ -387,7 +405,7 @@ def nx_project(directory: Path, name: str, *, public: bool, dependencies: list[s
 def catalog(
     manifests: list[tuple[Path, str, dict[str, Any]]],
     community: list[dict[str, Any]] | tuple[()] = (),
-    runtime: list[dict[str, str]] | tuple[()] = (),
+    runtime: list[dict[str, Any]] | tuple[()] = (),
 ) -> str:
     sys.path.insert(0, str(ROOT / "src"))
     from frontier_connectors.plugins.installer import catalog_entry
@@ -505,7 +523,7 @@ def _without_dates(text: str) -> str:
 def marketplace(
     manifests: list[tuple[Path, str, dict[str, Any]]],
     community: list[dict[str, Any]] | tuple[()] = (),
-    runtime: list[dict[str, str]] | tuple[()] = (),
+    runtime: list[dict[str, Any]] | tuple[()] = (),
 ) -> str:
     """The marketplace catalog: one entry per plugin with its manifest fields and README, and
     the registry's connector and importer rows."""
