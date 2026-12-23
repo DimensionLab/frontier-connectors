@@ -1947,6 +1947,10 @@
       "core": true
     },
     {
+      "id": "frontier-jax",
+      "dist": "frontier-jax"
+    },
+    {
       "id": "frontier-lance",
       "dist": "frontier-lance"
     },
@@ -1969,6 +1973,10 @@
     {
       "id": "frontier-nedo-surgical",
       "dist": "frontier-nedo-surgical"
+    },
+    {
+      "id": "frontier-pinneapple",
+      "dist": "frontier-pinneapple"
     },
     {
       "id": "frontier-prep",
