@@ -252,6 +252,25 @@ def test_manifest_declares_project_templates() -> None:
         assert needle in text, needle
 
 
+def test_manifest_declares_frameworks() -> None:
+    base = dict(GOOD) | {"kind": "framework", "connectors": {}}
+    declared = base | {
+        "api": {"frameworks": ">=1,<2"},
+        "frameworks": {"acme": "frontier_acme.pinn"},
+    }
+    m = manifest.validate(declared)
+    assert m.kind == "framework" and m.frameworks == {"acme": "frontier_acme.pinn"}
+    with pytest.raises(manifest.ManifestError, match=r"must declare \[frameworks\]"):
+        manifest.validate(base)
+    with pytest.raises(manifest.ManifestError, match="api.frameworks"):
+        manifest.validate(base | {"frameworks": {"acme": "frontier_acme"}})
+    with pytest.raises(manifest.ManifestError) as e:
+        manifest.validate(
+            declared | {"frameworks": {"Bad Id": "frontier_acme", "acme": "frontier_acme:Adapter"}}
+        )
+    assert "Bad Id" in str(e.value) and "is not an import package" in str(e.value)
+
+
 def test_data_model_compatibility_rule() -> None:
     assert manifest.DATA_MODEL_VERSION == "1.1"
     assert manifest.data_model_compatible("1.1") is None

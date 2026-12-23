@@ -48,6 +48,9 @@ that package from the entry-point group ``frontier.plugins``:
     tool = "Ansys Fluent"
     files = "files"                  # directory inside the package holding the scripts
 
+    [frameworks]                     # kind = "framework": id -> the package that holds its
+    acme = "frontier_acme"           # framework.toml (mirrors frontier.frameworks)
+
     [templates.airbag]               # a project template the app's gallery offers
     title = "Airbag deployment"
     summary = "Learned solver for a cushion inflated against a soft-tissue occupant"
@@ -134,6 +137,7 @@ KINDS: tuple[str, ...] = (
     "solver",
     "problem",
     "template",
+    "framework",
 )
 
 #: Boards a ``[templates.<id>]`` entry can make: ``learned-solver`` is one Solver training
@@ -173,6 +177,7 @@ _OAUTH_KEYS = (
     "audience",
 )
 _TARGET = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")
+_PACKAGE = re.compile(r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$")
 #: marketplace categories (``category``); anything else is listed under ``other``
 CATEGORIES: tuple[str, ...] = (
     "solver",
@@ -337,6 +342,8 @@ class PluginManifest:
     data_adapters: dict[str, dict[str, Any]] = field(default_factory=dict)
     #: project templates the plugin offers: id -> title, summary, board, config
     templates: dict[str, dict[str, str]] = field(default_factory=dict)
+    #: physics-AI frameworks the plugin brings: id -> package holding ``framework.toml``
+    frameworks: dict[str, str] = field(default_factory=dict)
     vendor: str = ""
     summary: str = ""
     formats: list[str] = field(default_factory=list)
@@ -444,6 +451,24 @@ def _templates(doc: dict[str, Any], problems: list[str]) -> dict[str, dict[str, 
         if not _CONFIG.match(values["config"]):
             problems.append(f"{where}: config {values['config']!r} must be <collection>/<name>")
         out[str(tid)] = {**values, "board": board}
+    return out
+
+
+def _frameworks(doc: dict[str, Any], problems: list[str]) -> dict[str, str]:
+    """The ``[frameworks]`` table: framework id -> the import package whose directory holds
+    its ``framework.toml`` (the descriptor itself is checked by ``frontier.frameworks``)."""
+    table = doc.get("frameworks", {})
+    if not isinstance(table, dict):
+        problems.append('`[frameworks]` must be a table of id = "package"')
+        return {}
+    out: dict[str, str] = {}
+    for fid, package in table.items():
+        if not _ID.match(str(fid)):
+            problems.append(f"[frameworks] id {fid!r} must match [a-z0-9][a-z0-9-]*")
+        if not isinstance(package, str) or not _PACKAGE.match(package):
+            problems.append(f"[frameworks] {fid} = {package!r} is not an import package")
+            continue
+        out[str(fid)] = package
     return out
 
 
@@ -751,6 +776,11 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
     templates = _templates(doc, problems)
     if kind == "template" and not templates:
         problems.append("A template plugin must declare [templates.<id>]")
+    frameworks = _frameworks(doc, problems)
+    if kind == "framework" and not frameworks:
+        problems.append('A framework plugin must declare [frameworks] id = "package"')
+    if frameworks and "frameworks" not in api:
+        problems.append("api.frameworks must declare the provided interface")
 
     manifest = PluginManifest(
         id=pid,
@@ -761,6 +791,7 @@ def validate(doc: dict[str, Any], *, source: str = "") -> PluginManifest:
         api=api,
         data_adapters=data_adapters,
         templates=templates,
+        frameworks=frameworks,
         vendor=text("vendor"),
         summary=text("summary"),
         formats=_str_list(doc, "formats", problems),
