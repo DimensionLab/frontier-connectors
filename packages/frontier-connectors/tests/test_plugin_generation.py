@@ -82,7 +82,7 @@ def test_optional_extensions_are_discoverable_without_joining_connector_bundle()
 
 def test_only_what_core_packages_need_applies_without_an_install():
     """The extensions everybody has. Adding one here gives it to every installation: do that
-    for what Frontier cannot start without, and say why in docs/EXTENSION-SCOPES.md."""
+    for what Frontier cannot start without, and say why in the document on extension scopes."""
     import json
 
     root = Path(__file__).parents[1]
