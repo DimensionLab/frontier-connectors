@@ -89,6 +89,27 @@ def dist_name(manifest: dict[str, Any]) -> str:
     return PREFIX[manifest["kind"]] + pid
 
 
+def _closed_licence(licence: Any) -> bool:
+    text = str(licence or "").lower()
+    return text.startswith("licenseref-") or "proprietary" in text
+
+
+def may_be_listed(doc: dict[str, Any]) -> bool:
+    """Whether the catalogs, which every installation carries, may name a package, from its
+    ``pyproject.toml``. ``private = true`` under ``[tool.frontier]`` keeps it out whatever else
+    it says. A closed one (a proprietary licence, or the classifier ``Private :: Do Not
+    Upload``) is named only when it asks for it there: ``marketplace = true`` for an entry
+    people can install, ``built_in = true`` for a part of the runtime."""
+    own = doc.get("tool", {}).get("frontier", {})
+    project = doc.get("project", {})
+    if own.get("private") is True:
+        return False
+    closed = _closed_licence(project.get("license")) or any(
+        str(c).startswith("Private ::") for c in project.get("classifiers", [])
+    )
+    return not closed or own.get("marketplace") is True or own.get("built_in") is True
+
+
 def load_manifests() -> list[tuple[Path, str, dict[str, Any]]]:
     """(plugin directory, import package, manifest) for every plugin, sorted by id."""
     sys.path.insert(0, str(ROOT / "src"))
@@ -122,6 +143,8 @@ def optional_manifests() -> list[tuple[Path, str, dict[str, Any]]]:
         metadata = tomllib.loads(project.read_text())
         if not metadata.get("tool", {}).get("frontier", {}).get("marketplace", False):
             continue
+        if not may_be_listed(metadata):
+            raise SystemExit(f"{project}: a private package cannot be in the marketplace")
         package = metadata["project"]
         entry_points = package.get("entry-points", {}).get("frontier.plugins", {})
         for plugin_id, module in entry_points.items():
@@ -140,12 +163,17 @@ def runtime_components(listed: set[str]) -> list[dict[str, Any]]:
     """Extensions that ship inside the runtime itself (data engines, operations, profilers):
     workspace packages with ``frontier.plugins`` entry points that are not marketplace
     entries. The catalog names them, so they show as built-in; a manifest cannot claim it.
+    One that :func:`may_be_listed` keeps out is not named.
 
     ``core`` marks those a package of Frontier itself (one that is no extension) depends on.
     Only they apply without being installed for somebody."""
     packages = []
+    unnamed = set()
     for project in sorted(ROOT.parent.glob("*/pyproject.toml")):
-        packages.append(tomllib.loads(project.read_text()).get("project", {}))
+        doc = tomllib.loads(project.read_text())
+        packages.append(doc.get("project", {}))
+        if not may_be_listed(doc):
+            unnamed.add(packages[-1].get("name"))
 
     def extensions(package: dict[str, Any]) -> dict[str, str]:
         return package.get("entry-points", {}).get("frontier.plugins", {})
@@ -159,7 +187,7 @@ def runtime_components(listed: set[str]) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     for package in packages:
         for plugin_id in extensions(package):
-            if plugin_id not in listed:
+            if plugin_id not in listed and package["name"] not in unnamed:
                 row: dict[str, Any] = {"id": plugin_id, "dist": package["name"]}
                 if package["name"] in needed:
                     row["core"] = True
@@ -712,7 +740,8 @@ def main() -> int:
             if pid in OPEN_TOOL_PLUGINS
         ],
     )
-    listed = sorted(manifests + optional_manifests(), key=lambda item: item[2]["id"])
+    open_ones = [item for item in manifests if not _closed_licence(item[2].get("licence"))]
+    listed = sorted(open_ones + optional_manifests(), key=lambda item: item[2]["id"])
     community = community_extensions({m["id"] for _, _, m in listed})
     runtime = runtime_components({m["id"] for _, _, m in listed})
     outputs[CATALOG] = catalog(listed, community, runtime)

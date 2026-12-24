@@ -48,12 +48,13 @@ from frontier_connectors.plugins.manifest import (
     package_dir,
 )
 from frontier_plugins import (
-    API_VERSIONS,
     ENTRY_POINT_APIS,
     FAMILY_KINDS,
     check_api,
     check_requirement,
     extension_set,
+    host_apis,
+    needs,
     same_version,
 )
 
@@ -122,7 +123,7 @@ class PluginRecord:
             "data_adapters": dict(m.data_adapters) if m else {},
             "templates": dict(m.templates) if m else {},
             "frameworks": dict(m.frameworks) if m else {},
-            "host_apis": dict(API_VERSIONS),
+            "host_apis": host_apis(),
             "compatibility_warnings": list(self.compatibility_warnings),
             "data_model_version": m.data_model_version if m else "",
             "vendor": m.vendor if m else "",
@@ -230,6 +231,8 @@ def _record_with_manifest(
             if eps[group] and family not in m.api:
                 compatibility.errors.append(f"api.{family} must declare the provided interface")
     rec.compatibility_warnings = compatibility.warnings
+    if m.api and (note := needs.of_manifest({"kind": m.kind, "api": m.api})["note"]):
+        rec.compatibility_warnings.append(note)
     if compatibility.errors:
         rec.status = "incompatible"
         rec.problems.extend(compatibility.errors)

@@ -57,6 +57,7 @@ from frontier_connectors.plugins.manifest import (
     auth_providers,
     validate,
 )
+from frontier_plugins import needs
 
 INSTALLER_ENV = "FRONTIER_PLUGIN_INSTALLER"
 #: Pass installer output on to stderr line by line as it is produced (set by the server).
@@ -788,6 +789,7 @@ def install(
             raise ConnectorError("--editable takes exactly one path")
         cmd.append("-e")
     cmd += requirements
+    _check_wheels(requirements)
     result = _run(cmd, dry_run, no_network=is_offline, git=bool(repositories))
     result["requested"] = list(specs)
     result["repositories"] = repositories
@@ -819,6 +821,22 @@ def install(
         ]
         result["auth_providers"] = _auth_refresh()
     return result
+
+
+def _check_wheels(requirements: Sequence[str]) -> None:
+    """Refuse a wheel file whose extension needs another Frontier SDK than the one here. What
+    comes from an index or a repository is read once it is installed: it is then listed as
+    incompatible, with the same reason."""
+    for spec in requirements:
+        path = Path(spec)
+        if path.suffix != ".whl" or not path.is_file():
+            continue
+        try:
+            doc, _ = needs.read_wheel(path)
+        except (ValueError, KeyError, OSError):
+            continue  # not an extension, or damaged: the installer says so
+        if problem := needs.of_manifest(doc)["problem"]:
+            raise ConnectorError(f"not installed. {problem}")
 
 
 def uninstall(ids: Sequence[str], *, purge: bool = False, dry_run: bool = False) -> dict[str, Any]:

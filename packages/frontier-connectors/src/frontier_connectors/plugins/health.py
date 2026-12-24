@@ -15,7 +15,7 @@ from frontier_connectors.plugins import auth as auth_mod
 from frontier_connectors.plugins import discovery, exporters, installer
 from frontier_connectors.plugins import state as state_mod
 from frontier_connectors.plugins.manifest import DATA_MODEL_VERSION
-from frontier_plugins import API_VERSIONS, check_requirement
+from frontier_plugins import check_requirement, host_apis
 
 _REQ_NAME = re.compile(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 
@@ -149,7 +149,7 @@ def doctor(load: bool = True) -> dict[str, Any]:
     stale = exporters.stale_copies()
     return {
         "framework": {
-            "apis": dict(API_VERSIONS),
+            "apis": host_apis(),
             "dist": discovery.FRAMEWORK_DIST,
             "version": framework,
             "data_model_version": DATA_MODEL_VERSION,
