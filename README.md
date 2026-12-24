@@ -8,12 +8,28 @@ time steps, units, solver metadata) that are written as a
 [Frontier dataset](https://github.com/DimensionLab/frontier-format): chunked Zarr that a training
 loop, a viewer or a catalog can read without the solver installed.
 
+## Install
+
+You need Python 3.11 to 3.13. The packages are not on PyPI, so install them from a clone, with the
+connectors you need from `packages/connectors/`:
+
+```bash
+git clone https://github.com/DimensionLab/frontier-connectors && cd frontier-connectors
+python -m venv .venv && source .venv/bin/activate
+format=git+https://github.com/DimensionLab/frontier-format
+pip install "frontier-plugins @ $format#subdirectory=packages/frontier-plugins" \
+    "frontier-data @ $format#subdirectory=packages/frontier-data" \
+    "arrayroute @ git+https://github.com/DimensionLab/arrayroute#subdirectory=packages/arrayroute" \
+    ./packages/frontier-connectors ./packages/connectors/openfoam ./packages/connectors/vtk
 ```
-pip install frontier-connectors
+
+## Convert a case
+
+```bash
 python -m frontier_connectors list                 # what is installed, what needs an extra
-python -m frontier_connectors detect  path/to/case
+python -m frontier_connectors detect path/to/case
 python -m frontier_connectors describe path/to/case
-python -m frontier_connectors convert path/to/case --to datasets/my-cases
+python -m frontier_connectors convert path/to/case --out datasets/my-cases
 ```
 
 ## What is in this repository

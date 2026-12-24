@@ -23,10 +23,21 @@ independently. To add a format, publish a small Python package: see
 
 ## Install
 
+The packages are not on PyPI. Install the framework and the connectors you need from a clone of
+[frontier-connectors](https://github.com/DimensionLab/frontier-connectors):
+
 ```bash
-pip install frontier-connectors-all        # the framework and every first-party plugin
-pip install frontier-connectors            # the framework only, then pick plugins:
-python -m frontier_connectors plugins install openfoam fluent matlab
+format=git+https://github.com/DimensionLab/frontier-format
+pip install "frontier-plugins @ $format#subdirectory=packages/frontier-plugins" \
+    "frontier-data @ $format#subdirectory=packages/frontier-data" \
+    "arrayroute @ git+https://github.com/DimensionLab/arrayroute#subdirectory=packages/arrayroute" \
+    ./packages/frontier-connectors ./packages/connectors/openfoam ./packages/connectors/vtk
+```
+
+From a directory of wheels, such as the one in a Frontier release bundle, pick plugins by id:
+
+```bash
+python -m frontier_connectors plugins install openfoam fluent --find-links ./wheels --no-index
 ```
 
 The framework depends on numpy, zarr and numcodecs only (BSD/MIT). Each plugin brings what its
