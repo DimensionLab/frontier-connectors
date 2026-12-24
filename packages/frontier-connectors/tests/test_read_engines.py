@@ -19,6 +19,7 @@ from frontier_connectors.convert import frontier_data_available
 from frontier_connectors.testing import analytic_fields, hex_grid, quad_grid
 
 pytest.importorskip("zarrista")
+pytest.importorskip("tensorstore")
 engine_check = pytest.importorskip("arrayroute.engine_check")
 
 BACKENDS = ["zarr"] + (["auto"] if frontier_data_available() else [])

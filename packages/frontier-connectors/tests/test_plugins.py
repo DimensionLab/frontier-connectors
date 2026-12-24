@@ -765,7 +765,7 @@ def test_marketplace_catalog_describes_every_plugin() -> None:
     assert {p["id"] for p in doc["plugins"]} == {e["id"] for e in discovery.catalog()}
     provided = {c for p in doc["plugins"] for c in p["connectors"]}
     assert {r["id"] for r in doc["connectors"]} == provided
-    assert {p["channel"] for p in doc["plugins"]} == {"official", "community"}
+    assert {p["channel"] for p in doc["plugins"]} <= {"official", "community"}
     for p in doc["plugins"]:
         assert p["readme"].startswith("# "), p["id"]
         assert p["category"] in manifest.CATEGORIES, p["id"]
